@@ -355,3 +355,48 @@ of building is context read again on every step (research, checks, screenshots),
 About 15 devices: all at depth 2, 150 to 350 million processed; all at depth 3, 0.5 to 1 billion; depth 2 everywhere
 plus shared depth-3 chips, 250 to 400 million. Reused devices (Legion, MacBook, PC) cost less to model, not less to
 write. The Legion pilot replaces these estimates with a measurement (`/usage` or `/cost`).
+
+## 14. M7, M4 and M5: design pass (2026-11-22, PROPOSED, nothing built)
+
+Asked for by the instructor ("move on to M4 and M5, and M7 first"). Order: **M7, then M4, then M5**. Each needs this
+pass approved before code, as section 12 says. What the code already gives us: the journey board (`JourneyBoard`:
+places as plates, nodes as blocks, a travelling packet, Back and Next; content is plain typed data in
+`src/content/journeys.ts`) and the take-apart per level (`layers`, `labelled`).
+
+### 14.1 M7 in three slices
+
+| Slice | What | Engine work | Content work |
+|---|---|---|---|
+| **7a How things work** | Three new journeys: *Tap to pay (NFC)*, *Borrow a library book (RFID)*, *A packet's trip* (hop by hop through routers; goes deeper than *Open a website*). | Two new shapes (`coil`, `tag`) and a `show`-this-link line style; otherwise none. | About 6 to 8 steps each, plain words, no invented numbers. |
+| **7b Networks you can see** | One scene per size, same board look: **PAN** (phone, earbuds, watch), **home LAN**, **school lab LAN** (switch, server, many PCs), **WAN** (two campuses and a provider), **the internet** (providers, exchange points, data centres). Layer chips turn on one idea at a time: Devices, Cables, Radio, Addresses, Packets. Address `#/n/<scene>`. | A `Scene` type: nodes plus `links` (cable or radio) and per-layer visibility; a layer chip row; labels for addresses. Roughly the size of `journey.ts` again. | Five scenes. Addresses are the documentation ranges (192.0.2.x, 198.51.100.x, 203.0.113.x), never real ones. |
+| **7c Undersea cables** | Where the internet crosses oceans: what is inside a cable, how a ship repairs one, and a map of routes. | Reuses 7a (the first two as journeys). The map needs a globe or flat map: new. | See licence below. |
+
+**Undersea cable data: not usable yet.** The licence of TeleGeography's Submarine Cable Map could not be read on
+2026-11-22 (the site is script-rendered; the GitHub address I tried returned 404; the JSON endpoint answers without
+saying under what terms). So nothing in the app depends on it. 7c starts with the two journeys (inside a cable, a
+repair) and a **simplified, hand-drawn map of about eight example routes marked "simplified, not to scale"**. Real
+routes come only after you or I read their terms in a browser and they allow non-commercial use with credit.
+
+### 14.2 M4: assembly timelines
+
+For each level that already takes apart, add **steps**: each layer split into its real teardown steps, one per press
+(Back, Next, like a journey): what comes off, the tool, why the order matters, and a caution ("practise here, not on
+your own device"). Data: `Device.steps` per level, `{ layer, title, tool, why, source }`. Screw counts and types appear
+only where a repair guide states them, with the guide named; otherwise the step says "several screws". Devices with
+sources in hand: the iPhone 13 Pro (iFixit teardown, steps listed in `design/research/iphone13pro.md`) and the Legion 5
+(iFixit guides, to be read). The desktop PC comes with its port. Engine: a step bar on the viewer (the same Back and
+Next as journeys), the stage plays one step's lift at a time.
+
+### 14.3 M5: Build a PC
+
+Needs the **desktop PC from PC Anatomy** ported first (SPEC 13.3 item 3, not done). Then: workbench, a box of parts, a
+list of actions (12.6), explained mistakes, a power-on test; modes Watch, Guided and Solo; progress in the browser only.
+Reuses the M4 steps as its answer key, so M4 for the PC comes first.
+
+### 14.4 What I need from you
+
+1. **Approve 7a first?** It is the smallest slice, needs almost no engine work, and can be built and checked in one
+   pass. 7b follows after 7a is done, then 7c.
+2. **Undersea map:** the simplified drawn map for now (my recommendation), or wait for the real data?
+3. **Desktop PC:** port it before M4 and M5 (my recommendation, it is also depth-2 item 3), or build a smaller PC only
+   for M5?
