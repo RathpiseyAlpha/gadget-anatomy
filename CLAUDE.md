@@ -6,7 +6,8 @@ internet (SPEC.md). Owner: Heng Rathpisey. Repository: https://github.com/Rathpi
 Status: **M1 and M2 built** (anatomy: shelf, 3D viewer, photo view, compare, close-ups, projector, credits; journeys:
 `src/content/journeys.ts`, `src/three/journey.ts`, `src/ui/journey.ts`), and the take-apart after the `/breakdown`
 method (SPEC decision 12). M3, depth 2 (SPEC section 13), is under way: the Legion 5 (PC Anatomy's models) is built
-with six levels you can open (`Device.assemblies`, address `?in=<assembly>`); the iPhone 13 Pro is next. `design/` holds the design page (the plan's screens) and the tokens, copied to `src/styles/tokens.css`.
+with six levels you can open (`Device.assemblies`, address `?in=<assembly>`); the iPhone 13 Pro is built too
+(`src/three/iphone.ts`, research in `design/research/iphone13pro.md`); the MacBook Pro and the desktop PC are next. `design/` holds the design page (the plan's screens) and the tokens, copied to `src/styles/tokens.css`.
 
 Code: `src/content/` (typed data: roles, parts, devices, photos; wording is changed there only), `src/three/models.ts`
 (every 3D model, built in code in millimetres), `src/three/stage.ts` (the viewer: fit, turn, labels, picking, take

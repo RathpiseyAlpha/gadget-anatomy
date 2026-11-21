@@ -70,6 +70,9 @@ export interface Device {
   photo?: Photo & { pins: Pin[] };
   /** Photos of this device's own parts (a part's card shows this one instead of its general photo). */
   partPhotos?: Record<string, Photo>;
+  /** This device's own facts for a part both phones share (the iPhone's screen size): added to the part's
+   *  specifications, and its sources used instead of the part's. */
+  partFacts?: Record<string, { specs?: Record<string, string>; sources?: Source[] }>;
   /** How far each part travels when fully apart, as a share of its lift in the model (default 0.6). */
   apart?: number;
   /** Where the camera looks from (a direction; the distance is worked out from the model's size). */
@@ -89,4 +92,6 @@ export interface Level {
   /** Where the camera looks from; the device's view when left out. */
   view?: [number, number, number];
   apart?: number;
+  /** The 3D model of this level, when it is not named like the part that opens it. */
+  model?: string;
 }

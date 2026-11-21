@@ -1,20 +1,64 @@
 import { PHOTOS } from './photos.ts';
+import { SRC } from './parts.ts';
 import type { Device } from './types.ts';
 
 // The devices, in the order the shelf shows them (SPEC decision 5: phones first, then the laptop, the PC, the router).
 export const DEVICES: Device[] = [
   {
     id: 'iphone', name: 'iPhone', product: 'iPhone 13 Pro',
-    blurb: 'A screen, a battery, three cameras, and one small board with everything else.',
-    size: { text: '146.7 × 71.5 × 7.65 mm', source: 'Apple, iPhone 13 Pro technical specifications' },
-    parts: ['phone-screen', 'phone-camera', 'phone-board', 'phone-battery', 'phone-sim', 'phone-back'],
-    labelled: ['phone-screen', 'phone-battery', 'phone-camera'], first: 'phone-battery',
-    layers: [['phone-sim'], ['phone-screen'], ['phone-battery'], ['phone-board'], ['phone-camera'], ['phone-back']],
+    blurb: 'A screen, an L-shaped battery, three cameras, and a two-layer board with everything else.',
+    size: { text: '146.7 × 71.5 × 7.65 mm, 204 g', source: 'Apple, iPhone 13 Pro technical specifications' },
+    // Depth 2 (SPEC section 13): the order iFixit takes it apart: the screen, then the speaker and Taptic Engine, the
+    // battery, the board. The back and frame stay.
+    parts: ['phone-screen', 'iphone-truedepth', 'phone-camera', 'iphone-earpiece', 'iphone-speaker', 'iphone-taptic', 'phone-board', 'phone-battery', 'iphone-magsafe', 'iphone-port', 'phone-sim', 'phone-back', 'iphone-screws'],
+    labelled: ['phone-screen', 'phone-battery', 'phone-camera', 'phone-board', 'iphone-truedepth'], first: 'phone-battery',
+    layers: [['phone-sim'], ['phone-screen'], ['iphone-screws'], ['iphone-taptic', 'iphone-speaker'], ['phone-battery'], ['phone-board', 'iphone-earpiece'], ['iphone-truedepth', 'phone-camera', 'iphone-port'], ['iphone-magsafe', 'phone-back']],
+    apart: 1,
+    partFacts: {
+      'phone-screen': { specs: { Display: '6.1-inch OLED, 2532 × 1170, up to 120 Hz' }, sources: [SRC.iphoneSpec, SRC.iphoneTeardown] },
+      'phone-battery': { specs: { Energy: '11.97 Wh (iFixit)', Shape: 'L-shaped' }, sources: [SRC.iphoneTeardown, SRC.iphoneSpec] },
+      'phone-board': { specs: { Layout: 'two boards stacked (iFixit)', Processor: 'A15 Bionic (iFixit)' }, sources: [SRC.iphoneTeardown, SRC.iphoneChips] },
+      'phone-camera': { specs: { Cameras: 'Wide ƒ/1.5, Ultra Wide ƒ/1.8, Telephoto ƒ/2.8', Also: 'LiDAR Scanner' }, sources: [SRC.iphoneSpec, SRC.iphoneTeardown] },
+      'phone-sim': { sources: [SRC.iphoneTeardown] },
+      'phone-back': { sources: [SRC.iphoneTeardown, SRC.iphoneSpec] },
+    },
+    // Depth 2: the screen, the cameras, Face ID, the battery and the main board open; on the board, the chips outside
+    // and inside the sandwich open in turn.
+    assemblies: {
+      'phone-screen': { name: 'Screen', model: 'iphonedisplay', first: 'iphonedisp-oled', view: [0.5, 1, 0.8], apart: 1.6,
+        parts: ['iphonedisp-glass', 'iphonedisp-oled', 'iphonedisp-backing', 'iphonedisp-flex'],
+        labelled: ['iphonedisp-glass', 'iphonedisp-oled', 'iphonedisp-backing', 'iphonedisp-flex'],
+        layers: [['iphonedisp-glass'], ['iphonedisp-oled'], ['iphonedisp-flex'], ['iphonedisp-backing']] },
+      'phone-camera': { name: 'Rear cameras', model: 'iphonecamera', first: 'iphonecam-cameras', view: [0.6, 0.7, 1], apart: 1.4,
+        parts: ['iphonecam-cameras', 'iphonecam-stabiliser', 'iphonecam-lidar', 'iphonecam-bracket', 'iphonecam-flex'],
+        labelled: ['iphonecam-cameras', 'iphonecam-stabiliser', 'iphonecam-lidar', 'iphonecam-bracket', 'iphonecam-flex'],
+        layers: [['iphonecam-flex'], ['iphonecam-lidar'], ['iphonecam-stabiliser'], ['iphonecam-bracket'], ['iphonecam-cameras']] },
+      'iphone-truedepth': { name: 'Face ID module', model: 'iphonetruedepth', first: 'iphonetd-projector', view: [0.4, 1, 0.9], apart: 1.4,
+        parts: ['iphonetd-frontcam', 'iphonetd-projector', 'iphonetd-ircam', 'iphonetd-bracket', 'iphonetd-flex'],
+        labelled: ['iphonetd-frontcam', 'iphonetd-projector', 'iphonetd-ircam', 'iphonetd-bracket', 'iphonetd-flex'],
+        layers: [['iphonetd-flex'], ['iphonetd-frontcam', 'iphonetd-projector', 'iphonetd-ircam'], ['iphonetd-bracket']] },
+      'phone-battery': { name: 'Battery', model: 'iphonebattery', first: 'iphonebat-cell', view: [0.4, 1, 0.8], apart: 1.4,
+        parts: ['iphonebat-cell', 'iphonebat-bms', 'iphonebat-flex', 'iphonebat-adhesive'],
+        labelled: ['iphonebat-cell', 'iphonebat-bms', 'iphonebat-flex', 'iphonebat-adhesive'],
+        layers: [['iphonebat-flex'], ['iphonebat-bms'], ['iphonebat-cell'], ['iphonebat-adhesive']] },
+      'phone-board': { name: 'Main board', model: 'iphoneboard', first: 'iphone-inside', view: [0.5, 0.9, 1], apart: 1.6,
+        parts: ['iphone-outside', 'iphone-inside', 'iphoneboard-upper', 'iphoneboard-lower', 'iphoneboard-interposer', 'iphoneboard-sim', 'iphoneboard-shields'],
+        labelled: ['iphone-outside', 'iphone-inside', 'iphoneboard-upper', 'iphoneboard-interposer', 'iphoneboard-sim'],
+        layers: [['iphoneboard-shields'], ['iphone-outside'], ['iphoneboard-upper'], ['iphoneboard-interposer'], ['iphone-inside', 'iphoneboard-sim'], ['iphoneboard-lower']] },
+      'iphone-outside': { name: 'Chips outside', model: 'iphoneoutside', first: 'iphonechip-a15', view: [0.35, 1, 0.75], apart: 1.2,
+        parts: ['iphonechip-a15', 'iphonechip-ram', 'iphonechip-power1', 'iphonechip-display', 'iphonechip-vcsel', 'iphonechip-usb', 'iphonechip-u1', 'iphonechip-frontend1', 'iphonechip-compass', 'iphoneboard-upper'],
+        labelled: ['iphonechip-a15', 'iphonechip-ram', 'iphonechip-u1', 'iphonechip-compass', 'iphonechip-vcsel'],
+        layers: [['iphonechip-ram'], ['iphonechip-a15'], ['iphonechip-u1', 'iphonechip-compass', 'iphonechip-vcsel', 'iphonechip-usb'], ['iphonechip-power1', 'iphonechip-display', 'iphonechip-frontend1'], ['iphoneboard-upper']] },
+      'iphone-inside': { name: 'Chips inside', model: 'iphoneinside', first: 'iphonechip-motion', view: [0.3, 1, 0.7], apart: 1.2,
+        parts: ['iphonechip-nand', 'iphonechip-wifi', 'iphonechip-modem', 'iphonechip-transceiver', 'iphonechip-amps', 'iphonechip-nfc', 'iphonechip-motion', 'iphonechip-esim', 'iphonechip-audio', 'iphonechip-wireless', 'iphonechip-haptic', 'iphonechip-power2', 'iphoneinside-boards'],
+        labelled: ['iphonechip-motion', 'iphonechip-nfc', 'iphonechip-modem', 'iphonechip-wifi', 'iphonechip-nand'],
+        layers: [['iphonechip-wifi', 'iphonechip-modem', 'iphonechip-nand'], ['iphonechip-transceiver', 'iphonechip-amps', 'iphonechip-nfc', 'iphonechip-motion'], ['iphonechip-esim', 'iphonechip-audio', 'iphonechip-wireless', 'iphonechip-haptic', 'iphonechip-power2'], ['iphoneinside-boards']] },
+    },
     partPhotos: { 'phone-board': PHOTOS.iphoneBoard },
     photo: { ...PHOTOS.iphoneParts, pins: [
       { part: 'phone-battery', x: 73.7, y: 62.3 }, { part: 'phone-board', x: 28.3, y: 55.3 }, { part: 'phone-screen', x: 43.4, y: 46.5 },
       { part: 'phone-camera', x: 15.8, y: 65.8 }, { part: 'phone-sim', x: 59.5, y: 69.5 }, { part: 'phone-back', x: 61.8, y: 28 }] },
-    view: [1, 0.62, 0.5],
+    view: [0.55, 0.8, 1],
   },
   {
     id: 'galaxy', name: 'Android phone', product: 'Samsung Galaxy S23',

@@ -29,6 +29,8 @@ Every change is also marked in the code with a `Gadget Anatomy:` comment.
   stage. Its toolkit follows PC Anatomy's `lib/models.ts` `buildModel` (materials, rounded boxes, circuit boards,
   flat labels, nested assemblies). Left out: airflow chevrons (an empty group), shadows, instanced pieces (the
   notebook builders do not use them), the merging of meshes for speed, the inventory layout.
+- `kit.ts` also lets Gadget Anatomy register its own levels (`registerKitLevel`, for the iPhone, which PC Anatomy
+  does not have) and passes on PC Anatomy's notebook helpers (`notebookKit`) for them to build with.
 - `api.d.ts`, `api-check.ts`, `tsconfig.json`: Gadget Anatomy's code sees this folder only through the `pc-anatomy`
   alias and the types in `api.d.ts`; the folder is type-checked on its own with PC Anatomy's settings
   (`node node_modules/typescript/bin/tsc --noEmit -p src/vendor/pc-anatomy`).

@@ -8,6 +8,7 @@ import { roundedBox } from './geometry-cache.ts';
 import type { ModelTools, Piece } from './hardware.ts';
 import type { Vec3 } from './layout.ts';
 import { buildNotebook } from './notebooks.ts';
+export { notebookKit } from './notebook-kit.ts';
 import type { NotebookLevel } from './notebook-levels.ts';
 import { pcbRoughness, pcbTexture, type BoardVariant } from './pcb.ts';
 import { surfaceTexture } from './surfaces.ts';
@@ -62,8 +63,13 @@ function label(parent: T.Group, text: string, pos: Vec3, width: number, color = 
   parent.add(plane);
 }
 
-/** Build one level: each `add` becomes a piece the stage moves and picks; `assembly` nests a whole level as one object. */
-export function buildKitLevel(level: NotebookLevel): KitModel {
+/** Levels Gadget Anatomy builds itself with this toolkit (its own devices, such as the iPhone), by id. */
+const own = new Map<string, (tools: ModelTools) => void>();
+export function registerKitLevel(level: string, build: (tools: ModelTools) => void) { own.set(level, build); }
+
+/** Build one level: each `add` becomes a piece the stage moves and picks; `assembly` nests a whole level as one object.
+ *  A level registered with `registerKitLevel` is built by its own builder; any other is a PC Anatomy notebook level. */
+export function buildKitLevel(level: string): KitModel {
   const root = new T.Group(), pieces: KitPiece[] = [];
   const add: ModelTools['add'] = (concept, object, pos, delta = [0, 1, 0]) => {
     const p: Piece = { concept, object, base: new T.Vector3(...pos), delta: new T.Vector3(...delta) };
@@ -72,7 +78,9 @@ export function buildKitLevel(level: NotebookLevel): KitModel {
     pieces.push({ id: concept, object, home: p.base, lift: p.delta });
     return p;
   };
-  const assembly: ModelTools['assembly'] = (sub) => buildKitLevel(sub as NotebookLevel).object;
-  buildNotebook(level, { add, assembly, airflow: () => new T.Group(), box, pcb, material, label }, root);
+  const assembly: ModelTools['assembly'] = (sub) => buildKitLevel(sub).object;
+  const tools: ModelTools = { add, assembly, airflow: () => new T.Group(), box, pcb, material, label };
+  const build = own.get(level);
+  if (build) build(tools); else buildNotebook(level as NotebookLevel, tools, root);
   return { object: root, pieces };
 }

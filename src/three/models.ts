@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildKitLevel, MM_PER_UNIT, type KitLevel } from 'pc-anatomy';
 import type { Device } from '../content/types.ts';
+import './iphone.ts';
 
 // ---------------- materials: realistic, the same in both themes, lit by the studio (SPEC decision 16): metal reflects
 // the room the way PC Anatomy's materials do. INK is the journey board's outline (its diagram look), not the devices'.
@@ -256,5 +257,6 @@ const LEGION_LIFTS: Record<string, [number, number, number]> = { 'legion-deck': 
 /** A device's model, or one of its assemblies on its own (`level`, depth 2). */
 export function buildDevice(id: Device['id'], level: string | null = null): Model {
   if (id === 'legion') return kitModel((level ?? 'legion') as KitLevel, LEGION_LIFTS);
-  return id === 'iphone' || id === 'galaxy' ? phone(id) : id === 'laptop' ? laptop() : id === 'pc' ? pc() : router();
+  if (id === 'iphone') return kitModel((level ?? 'iphone') as KitLevel);
+  return id === 'galaxy' ? phone(id) : id === 'laptop' ? laptop() : id === 'pc' ? pc() : router();
 }

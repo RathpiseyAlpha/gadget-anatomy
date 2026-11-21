@@ -2,7 +2,7 @@
 import { LICENCE_URL } from '../content/photos.ts';
 import { PARTS } from '../content/parts.ts';
 import { ROLES } from '../content/roles.ts';
-import type { Photo, Role } from '../content/types.ts';
+import type { Photo, Role, Source } from '../content/types.ts';
 import { href } from '../router.ts';
 
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
@@ -18,17 +18,17 @@ export function credit(p: Photo) {
 }
 
 /** The part card: photo, job, name, two sentences, one example, size with its source, topic. */
-export function partCard(id: string, extra = '', own?: Photo, rows = '') {
+export function partCard(id: string, extra = '', own?: Photo, rows = '', facts?: { specs?: Record<string, string>; sources?: Source[] }) {
   const p = PARTS[id];
   if (!p) return '';
   const ph = own ?? p.photo;
   const photo = ph ? `<figure class="photo"><img src="${ph.file}" alt="${esc(ph.alt)}" loading="lazy"><figcaption>${credit(ph)}</figcaption></figure>` : '';
-  const size = !p.size ? '' : p.size.text === 'approximate'
+  const size = !p.size || (p.size.text === 'approximate' && rows) ? '' : p.size.text === 'approximate'
     ? `<div><dt>Size</dt><dd>approximate, read from the teardown photos</dd></div>`
     : `<div><dt>Size</dt><dd>${esc(p.size.text)} <span class="muted">(${esc(p.size.source)})</span></dd></div>`;
-  const specs = Object.entries(p.specs ?? {}).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
+  const specs = Object.entries({ ...p.specs, ...facts?.specs }).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('');
   // Sources as short links; a reused 3D model says whose it is (SPEC decision 15).
-  const links = (p.sources ?? []).map((x, i) => `<a href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.name)}" aria-label="Source ${i + 1}: ${esc(x.name)}">${i + 1}</a>`);
+  const links = (facts?.sources ?? p.sources ?? []).map((x, i) => `<a href="${esc(x.url)}" target="_blank" rel="noopener" title="${esc(x.name)}" aria-label="Source ${i + 1}: ${esc(x.name)}">${i + 1}</a>`);
   const sources = links.length || p.model ? `<div><dt>Sources</dt><dd>${links.join(' · ')}${p.model ? `${links.length ? ' · ' : ''}3D model: <a href="https://github.com/Yoosseph/pc-anatomy" target="_blank" rel="noopener">PC Anatomy</a>` : ''}</dd></div>` : '';
   const closer = p.closeup ? `<a class="btn btn--sm" href="${href({ view: 'closeup', part: id })}">Look closer</a>` : '';
   return `<article class="part-card">

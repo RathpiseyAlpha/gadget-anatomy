@@ -311,3 +311,8 @@ tr:last-child td { border-bottom: 0; }
   .hello h1 { font-size: 36px; line-height: 44px; }
 }
 @media (prefers-reduced-motion: reduce) { .btn, .device, [data-tip]::after { transition: none; } }
+
+/* A part's photo sits beside its credit in a compact row, so a card with a photo, facts and sources fits one screen. */
+.part-card .photo { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: var(--s3); align-items: center; }
+.part-card .photo img { width: 112px; height: 72px; object-fit: cover; }
+.part-card .photo figcaption { margin: 0; }

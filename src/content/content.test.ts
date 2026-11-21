@@ -32,9 +32,9 @@ describe('content', () => {
     }
   });
 
-  it('both phones have the same parts: the same anatomy, another maker', () => {
+  it('both phones share the same main parts: the same anatomy, another maker (the iPhone, at depth 2, has more)', () => {
     const [a, b] = ['iphone', 'galaxy'].map((id) => DEVICES.find((d) => d.id === id)!);
-    expect(a!.parts).toEqual(b!.parts);
+    for (const id of b!.parts) expect(a!.parts, id).toContain(id);
     expect(a!.photo!.pins.map((p) => p.part).sort()).toEqual(b!.photo!.pins.map((p) => p.part).sort());
   });
 

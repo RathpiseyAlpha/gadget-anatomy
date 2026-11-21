@@ -333,6 +333,10 @@ class progress) is wanted, which would need accounts; and the undersea cable dat
    for the laptop, board, cooling, battery, display, storage and memory stick, about 50 parts at depth 2. Measures the
    real cost.
 2. **iPhone 13 Pro** at depth 2, built new from the iFixit teardown with the same toolkit (PC Anatomy has no phone).
+   **Built 2026-11-22**: 13 parts at the top level, seven levels that open (screen, rear cameras, Face ID module, battery,
+   main board, and the board's two chip groups, outside and inside the sandwich), facts and sources in
+   `design/research/iphone13pro.md`, model in `src/three/iphone.ts`. Nothing the sources do not give is shown (no
+   screw counts, no battery mAh).
 3. MacBook Pro 14 (reused), the desktop PC (reused, one build), then the IdeaPad, the Galaxy and the router.
 
 ### 13.4 Cost estimate (Claude tokens, ranges, 2026-11-22)

@@ -76,7 +76,7 @@ try:
     p.js("document.querySelector('.device').click();")
     wait(p, "return !!document.querySelector('.stage canvas');")
     d = p.js("return {canvas: !!document.querySelector('.stage canvas'), list: document.querySelectorAll('.plist [data-part]').length, sel: document.querySelector('.plist [aria-pressed=true] .pname')?.textContent, title: document.querySelector('.title')?.textContent};")
-    check("opening the iPhone shows it in 3D with its six parts listed by job, the battery selected", d["canvas"] and d["list"] == 6 and d["sel"] == "Battery" and "iPhone 13 Pro" in d["title"], json.dumps(d))
+    check("opening the iPhone shows it in 3D with its thirteen parts listed by job, the battery selected", d["canvas"] and d["list"] == 13 and d["sel"] == "Battery" and "iPhone 13 Pro" in d["title"], json.dumps(d))
     check("the battery's card: its job, two sentences, an example, and that its place is approximate",
           card_title(p) == "Battery" and p.js("return document.querySelector('.part-card').textContent.includes('Connect and power') && document.querySelector('.part-card .eg') !== null && document.querySelector('.part-card').textContent.includes('approximate');"))
 
@@ -199,6 +199,21 @@ try:
     o3 = p.js("return [location.hash, document.querySelector('.plist [aria-pressed=true]')?.dataset.part]")
     check("Back to the main board returns to the board with the SSD selected", o3[0].startswith("#/d/legion/legionstorage?in=legionboard") and o3[1] == "legionstorage", json.dumps(o3))
 
+    p.goto(URL + "#/d/iphone/phone-board", wait=3.0)
+    p.js("document.getElementById('openLink').click();")
+    wait(p, "return location.hash.includes('in=phone-board')", 8)
+    time.sleep(1.0)
+    p.js("document.querySelector('.plist [data-part=\"iphone-inside\"]').click();")
+    time.sleep(0.3)
+    p.js("document.getElementById('openLink').click();")
+    wait(p, "return location.hash.includes('in=iphone-inside')", 8)
+    time.sleep(1.0)
+    p.js("document.querySelector('.plist [data-part=\"iphonechip-motion\"]').click();")
+    time.sleep(0.3)
+    gy = p.js("return {title: document.querySelector('.title')?.textContent, card: document.querySelector('.part-card')?.textContent || '', back: document.getElementById('upLink')?.textContent, nfc: !!document.querySelector('.plist [data-part=\"iphonechip-nfc\"]')}")
+    check("iPhone: main board, then the chips inside the sandwich: the gyroscope (motion sensor) and the NFC chip are there, named as iFixit identifies them",
+          gy["title"].startswith("Chips inside") and "gyroscope" in gy["card"] and "Bosch" in gy["card"] and gy["nfc"] and gy["back"] == "Back to the main board", json.dumps({k: (v[:80] if isinstance(v, str) else v) for k, v in gy.items()}))
+
     p.goto(URL + "#/credits", wait=1.5)
     cr = p.js("return {photos: document.querySelectorAll('.photo-list li').length, nc: document.body.innerText.includes('not for commercial use'), rows: document.querySelectorAll('tbody tr').length, links: [...document.querySelectorAll('.photo-list a')].filter(a => a.href.includes('creativecommons.org') || a.href.includes('artlibre')).length, pca: [...document.querySelectorAll('a')].some(a => a.href.includes('github.com/Yoosseph/pc-anatomy')) && document.body.innerText.includes('MIT'), lic: await fetch('licences/pc-anatomy-LICENSE.txt').then(r => r.ok ? r.text() : '').then(t => t.includes('MIT License') && t.includes('Yoseph'))};")
     check("the credits list all nine photos with their licences, the non-commercial reason, every published size, and credit PC Anatomy (MIT)", cr["photos"] == 9 and cr["links"] == 9 and cr["nc"] and cr["rows"] >= 9 and cr["pca"] and cr["lic"], json.dumps(cr))
@@ -241,7 +256,7 @@ for w, h in ((1280, 720), (1366, 768), (1920, 1080)):
     p = page(w, h)
     try:
         bad = []
-        for frag in ("", "#/j/open-a-website/5", "#/j/save-a-photo/7", "#/d/iphone/phone-board", "#/d/galaxy/phone-battery", "#/d/laptop/lap-fan", "#/d/pc/pc-ram", "#/d/router/rt-board", "#/d/legion/legionboard", "#/d/legion/legioncpu?in=legionboard", "#/d/legion/legiondisplay-panel?in=legiondisplay", "#/d/legion/legionstorage-nand?in=legionstorage", "#/d/laptop/lap-ssd?photo", "#/compare/phone-battery", "#/x/pc-ram", "#/x/pc-cpu", "#/show/pc/pc-cpu"):
+        for frag in ("", "#/j/open-a-website/5", "#/j/save-a-photo/7", "#/d/iphone/phone-board", "#/d/galaxy/phone-battery", "#/d/laptop/lap-fan", "#/d/pc/pc-ram", "#/d/router/rt-board", "#/d/legion/legionboard", "#/d/legion/legioncpu?in=legionboard", "#/d/legion/legiondisplay-panel?in=legiondisplay", "#/d/legion/legionstorage-nand?in=legionstorage", "#/d/iphone/iphonechip-motion?in=iphone-inside", "#/d/iphone/iphonechip-a15?in=iphone-outside", "#/d/iphone/iphonecam-cameras?in=phone-camera", "#/d/laptop/lap-ssd?photo", "#/compare/phone-battery", "#/x/pc-ram", "#/x/pc-cpu", "#/show/pc/pc-cpu"):
             p.goto(URL + frag, wait=1.6)
             r = p.js(FIT)
             if r:
@@ -272,7 +287,7 @@ try:
     from PIL import Image
 except ImportError:
     Image = None
-WANT = {"iphone": {"2 Screen", "3 Battery", "5 Rear cameras"}, "galaxy": {"4 Screen", "5 Battery", "3 Rear cameras"},
+WANT = {"iphone": {"2 Screen", "5 Battery", "7 Rear cameras", "6 Main board", "7 Face ID module"}, "galaxy": {"4 Screen", "5 Battery", "3 Rear cameras"},
         "laptop": {"2 Keyboard", "3 Battery", "4 RAM", "4 SSD", "5 Fan and heat pipe"},
         "pc": {"1 Graphics card", "2 RAM", "3 SSD", "4 CPU"}, "router": {"1 Antennas", "5 Main board", "4 Network ports"},
         "legion": {"3 Keyboard deck", "3 Screen", "4 Battery", "6 Cooling system", "7 Main board"},
@@ -281,15 +296,28 @@ WANT = {"iphone": {"2 Screen", "3 Battery", "5 Rear cameras"}, "galaxy": {"4 Scr
         "legionbattery": {"4 Battery cells", "3 Battery frame", "2 Battery chip", "1 Battery cable"},
         "legiondisplay": {"2 LCD panel", "4 Backlight", "5 Webcam", "5 Screen board", "5 Screen cable"},
         "legionstorage": {"2 SSD controller", "2 SSD cache", "2 Flash chips", "3 M.2 contacts", "1 SSD screw"},
-        "legionmemory": {"1 Memory chips", "2 ID chip", "2 Tiny capacitors", "4 Stick board", "3 Gold contacts"}}
+        "legionmemory": {"1 Memory chips", "2 ID chip", "2 Tiny capacitors", "4 Stick board", "3 Gold contacts"},
+        "iphone-screen": {"1 Cover glass", "2 OLED panel", "4 Panel backing", "3 Screen cable"},
+        "iphone-camera": {"5 Three cameras", "3 Stabiliser magnets", "2 LiDAR Scanner", "4 Camera bracket", "1 Camera cable"},
+        "iphone-faceid": {"2 Front camera", "2 Dot projector", "2 Infrared camera", "3 Module bracket", "1 Face ID cable"},
+        "iphone-battery": {"3 Battery cell", "2 Battery board", "1 Battery cable", "4 Pull-tab glue"},
+        "iphone-board": {"2 Outside chips", "5 Inside chips", "3 Upper board", "4 Interposer", "5 SIM reader"},
+        "iphone-outside": {"2 A15 Bionic", "1 RAM", "3 Face ID driver", "3 U1 chip", "3 Compass"},
+        "iphone-inside": {"1 Flash storage", "1 Wi-Fi, Bluetooth", "1 5G modem", "2 NFC chip", "2 Motion sensor"}}
 for fw_, fh_ in ((1366, 768), (1280, 720)):
   p = page(fw_, fh_)
   try:
     p.goto(URL, wait=1.5)   # a real page load, so the error hook is in place
     armed = p.js("return Array.isArray(window.__errs)")
-    LEVELS = [("legionboard", "legionboard-pcb"), ("legioncooling", "legioncooling-housing"), ("legionbattery", "legionbattery-carrier"), ("legiondisplay", "legiondisplay-mounts"), ("legionstorage", "legionstorage-substrate"), ("legionmemory", "legionmemory-board")]
-    for dev, sel in (("iphone", "phone-sim"), ("galaxy", "phone-sim"), ("laptop", "lap-cpu"), ("pc", "pc-clock"), ("router", "rt-lights"), ("legion", "legion-speakers"), *LEVELS):
-        frag = f"#/d/legion/{sel}?in={dev}" if dev in dict(LEVELS) else f"#/d/{dev}/{sel}"
+    # (sheet name, device, the assembly opened, the part selected): every level that opens, on every device.
+    LEVELS = [("legionboard", "legion", "legionboard", "legionboard-pcb"), ("legioncooling", "legion", "legioncooling", "legioncooling-housing"), ("legionbattery", "legion", "legionbattery", "legionbattery-carrier"),
+              ("legiondisplay", "legion", "legiondisplay", "legiondisplay-mounts"), ("legionstorage", "legion", "legionstorage", "legionstorage-substrate"), ("legionmemory", "legion", "legionmemory", "legionmemory-board"),
+              ("iphone-screen", "iphone", "phone-screen", "iphonedisp-backing"), ("iphone-camera", "iphone", "phone-camera", "iphonecam-bracket"), ("iphone-faceid", "iphone", "iphone-truedepth", "iphonetd-bracket"),
+              ("iphone-battery", "iphone", "phone-battery", "iphonebat-adhesive"), ("iphone-board", "iphone", "phone-board", "iphoneboard-lower"), ("iphone-outside", "iphone", "iphone-outside", "iphoneboard-upper"),
+              ("iphone-inside", "iphone", "iphone-inside", "iphoneinside-boards")]
+    PAGES = [(d, f"#/d/{d}/{s}") for d, s in (("iphone", "phone-sim"), ("galaxy", "phone-sim"), ("laptop", "lap-cpu"), ("pc", "pc-clock"), ("router", "rt-lights"), ("legion", "legion-speakers"))]
+    PAGES += [(n, f"#/d/{d}/{s}?in={k}") for n, d, k, s in LEVELS]
+    for dev, frag in PAGES:
         p.goto(URL + frag, wait=4.2)
         bad, frames, end = [], [], set()
         for t in SHEET:
