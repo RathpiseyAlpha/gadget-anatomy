@@ -422,5 +422,10 @@ asked to reuse Archboard's more realistic nodes.
   with a generic line icon on the top face, rack servers with status lights, drive bays and vents, routers with lights,
   cylinders for storage (`src/three/nodes.ts`); the 32 line icons are copied from Archboard (`src/three/lineicons.ts`,
   credited). Generic icons only: no AWS or product logos, as before. Archboard's code is copied, not imported.
+- **Decision 19 (instructor, 2026-11-22, "reuse everything"): the boards also take Archboard's room and view controls.**
+  A grid floor under the plates, a 3D / Flat switch (Flat looks straight down), Rotate view (a quarter turn per press, also
+  the R key), icons on the stickers staying upright as the view turns (`src/three/journey.ts`, shared by journeys and scenes).
+  Left out on purpose because a fixed lesson does not need them: the text view and editing, auto-layout, Simulate, accounts
+  and saving. Present mode (P) could be added for classroom use if wanted.
 - **Not done:** step-through narration of a packet inside the network scenes beyond the Packets loop; the undersea map
   from real data; the globe. Next: the desktop PC port, then M4, then M5.
