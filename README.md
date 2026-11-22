@@ -5,8 +5,10 @@ Android phone, a laptop and a PC in 3D, take them apart, and find out what each 
 actions, such as opening a website or saving a photo to the cloud, from your finger out to a data centre and back.
 
 **Status:** the anatomy half works: five devices in 3D (iPhone 13 Pro, Galaxy S23, Lenovo IdeaPad 3, a desktop PC,
-a Wi-Fi router), their real teardown photos, a two-phone comparison, close-ups, a projector view, and four journeys
-(press a key, save a photo to the cloud, open a website, pay with a QR code). The plan is in [`SPEC.md`](SPEC.md).
+a Wi-Fi router), their real teardown photos, a two-phone comparison, close-ups, a projector view, and seven journeys
+(press a key, save a photo to the cloud, open a website, pay with a QR code, tap to pay, borrow a library book, a packet's trip), six
+network scenes with layers you turn on one at a time (around you, a home, a school lab, two campuses, the internet, the
+cables under the sea) and two undersea cable journeys. The plan is in [`SPEC.md`](SPEC.md).
 
 ## Run it
 

@@ -2,27 +2,32 @@
 // outlines, colours from the role tokens), the route as a dashed line, and a packet that travels the current step.
 // Under reduced motion the packet stands still at the end of its step.
 import * as THREE from 'three';
-import type { Journey, JNode } from '../content/journeys.ts';
+import type { Journey } from '../content/journeys.ts';
 import { ROLES } from '../content/roles.ts';
 import { INK } from './models.ts';
+import { buildNode, H } from './nodes.ts';
 import { REDUCE } from './stage.ts';
 
 const token = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#cccccc';
-const H: Record<JNode['shape'], number> = { chip: 6, box: 18, server: 48, disk: 26, tower: 70, router: 12, building: 56 };
 
 export class JourneyBoard {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -5000, 5000);
-  private themed: [THREE.MeshStandardMaterial, string][] = [];
-  private nodeMeshes = new Map<string, THREE.Object3D>();
-  private top = new Map<string, THREE.Vector3>();
-  private labelEls = new Map<string, HTMLElement>();
+  protected fitBox = new THREE.Box3();
+  private grid!: THREE.GridHelper;
+  private tools: HTMLElement;
+  private flat = false;
+  private turns = 0;
+  protected themed: [THREE.MeshStandardMaterial, string][] = [];
+  protected nodeMeshes = new Map<string, THREE.Object3D>();
+  protected top = new Map<string, THREE.Vector3>();
+  protected labelEls = new Map<string, HTMLElement>();
   private placeEls: { el: HTMLElement; at: THREE.Vector3 }[] = [];
-  private packet: THREE.Mesh;
-  private ring: THREE.Mesh;
-  private route: THREE.Line;
-  private active: THREE.Line;
+  protected packet: THREE.Mesh;
+  protected ring: THREE.Mesh;
+  protected route: THREE.Line;
+  protected active: THREE.Line;
   private seg: [THREE.Vector3, THREE.Vector3] = [new THREE.Vector3(), new THREE.Vector3()];
   private segStart = 0;
   private center = new THREE.Vector3();
@@ -33,7 +38,7 @@ export class JourneyBoard {
   private onTheme = () => { this.paint(); this.dirty = true; };
   dirty = true;
 
-  constructor(private host: HTMLElement, private j: Journey) {
+  constructor(protected host: HTMLElement, protected j: Journey) {
     this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
     const c = this.renderer.domElement;
@@ -41,6 +46,15 @@ export class JourneyBoard {
     c.setAttribute('aria-label', `A map of the journey "${j.title}": ${j.places.join(', ')}.`);
     host.prepend(c);
     this.layer = document.createElement('div'); this.layer.className = 'labels'; this.layer.setAttribute('aria-hidden', 'true'); host.append(this.layer);
+    // Archboard's view controls: 3D or Flat (straight down), and Rotate view (a quarter turn each press).
+    this.tools = document.createElement('div'); this.tools.className = 'board-tools';
+    this.tools.innerHTML = '<div class="seg" role="group" aria-label="View"><button type="button" data-view="3d" aria-pressed="true">3D</button><button type="button" data-view="flat" aria-pressed="false">Flat</button></div>'
+      + '<button class="btn" type="button" data-rotate>Rotate view</button>';
+    host.append(this.tools);
+    this.tools.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest<HTMLButtonElement>('button'); if (!b) return;
+      if (b.dataset.view) this.setFlat(b.dataset.view === 'flat'); else if (b.hasAttribute('data-rotate')) this.rotate();
+    });
     this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8070, 1.7));
     const sun = new THREE.DirectionalLight(0xffffff, 1.6); sun.position.set(-200, 400, 300); this.scene.add(sun);
     const mat = (v: string) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.85 }); this.themed.push([m, v]); return m; };
@@ -59,16 +73,8 @@ export class JourneyBoard {
     });
     // Things.
     for (const n of j.nodes) {
-      const h = H[n.shape], g = new THREE.Group(), m = mat(n.shape === 'server' ? '--role-process' : ROLES[n.role].token);
-      if (n.shape === 'disk') {
-        const geo = new THREE.CylinderGeometry(18, 18, h, 28), mesh = new THREE.Mesh(geo, m); mesh.position.y = h / 2;
-        mesh.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 40), INK)); g.add(mesh);
-      } else {
-        const [w, d] = n.shape === 'chip' ? [34, 34] : n.shape === 'tower' ? [16, 16] : n.shape === 'router' ? [46, 30] : n.shape === 'building' ? [44, 44] : n.shape === 'server' ? [30, 30] : [42, 30];
-        g.add(box(w, h, d, m, 0, h / 2, 0));
-        if (n.shape === 'router') for (const ax of [-14, 14]) g.add(box(3, 24, 3, m, ax, h + 12, -10));
-        if (n.shape === 'tower') g.add(box(30, 4, 4, m, 0, h - 8, 0));
-      }
+      const h = H[n.shape], m = mat(n.shape === 'server' ? '--role-process' : ROLES[n.role].token);
+      const g = buildNode(n.shape, m, n.icon, () => { this.dirty = true; });
       g.position.set(n.x, 0, n.z);
       this.scene.add(g);
       this.nodeMeshes.set(n.id, g);
@@ -88,31 +94,67 @@ export class JourneyBoard {
     this.ring = new THREE.Mesh(new THREE.TorusGeometry(26, 2.5, 8, 40), new THREE.MeshBasicMaterial({ color: 0xe0703a }));
     this.ring.rotation.x = Math.PI / 2; this.scene.add(this.ring);
     this.paint();
-    const sphere = new THREE.Box3().setFromObject(this.scene).getBoundingSphere(new THREE.Sphere());
-    this.center.copy(sphere.center);
+    this.fitBox.setFromObject(this.scene);
+    this.center.copy(this.fitBox.getBoundingSphere(new THREE.Sphere()).center);
+    // The room: a grid floor under the plates, as in Archboard. It is left out of the fit, so the board keeps its size.
+    this.grid = new THREE.GridHelper(2400, 60, 0xffffff, 0xffffff);
+    this.grid.position.set(this.center.x, -4.5, this.center.z); this.scene.add(this.grid); this.paintGrid();
     // The trip runs left to right across the screen (a front-top view a little to the side), using the wide board well.
-    this.camera.position.copy(this.center).add(new THREE.Vector3(0.32, 1.05, 1).normalize().multiplyScalar(1000));
-    this.camera.lookAt(this.center);
+    this.look();
     window.addEventListener('ga-theme', this.onTheme);
+    window.addEventListener('keydown', this.onKey);
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.observers.push(ro);
     this.resize();
     const loop = () => { this.frame(); this.raf = requestAnimationFrame(loop); };
     this.raf = requestAnimationFrame(loop);
   }
 
-  private ground(id: string) { const t = this.top.get(id)!; return new THREE.Vector3(t.x, 3, t.z); }
+  protected ground(id: string) { const t = this.top.get(id)!; return new THREE.Vector3(t.x, 3, t.z); }
 
   private paint() {
     for (const [m, v] of this.themed) m.color.set(token(v));
     INK.color.set(token('--edge'));
+    if (this.grid) this.paintGrid();
   }
+
+  private paintGrid() {
+    // The grid's own colours are white; the material tints them to the theme's line colour.
+    (this.grid.material as THREE.LineBasicMaterial).color.set(token('--line'));
+    (this.grid.material as THREE.LineBasicMaterial).transparent = true;
+    (this.grid.material as THREE.LineBasicMaterial).opacity = 0.7;
+  }
+
+  /** Put the camera where the view says: a front-top view from the side, or straight down; turned a quarter at a time. */
+  private look() {
+    const up = new THREE.Vector3(0, 1, 0), a = (this.turns * Math.PI) / 2;
+    const dir = (this.flat ? new THREE.Vector3(0, 1, 0.0001) : new THREE.Vector3(0.32, 1.05, 1)).normalize().applyAxisAngle(up, a);
+    this.camera.up.copy(this.flat ? new THREE.Vector3(0, 0, -1).applyAxisAngle(up, a) : up);
+    this.camera.position.copy(this.center).add(dir.multiplyScalar(1000));
+    this.camera.lookAt(this.center);
+    this.camera.updateMatrixWorld();
+    // The stickers turn with the view, so their icons stay upright on the screen.
+    for (const g of this.nodeMeshes.values()) g.traverse((o) => { if (o.userData.sticker) o.rotation.z = a; });
+    this.host.dataset.boardView = this.flat ? 'flat' : '3d'; this.host.dataset.boardTurns = String(this.turns % 4);
+  }
+
+  setFlat(flat: boolean) {
+    this.flat = flat; this.look(); this.resize();
+    this.tools.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.view === 'flat') === flat)));
+  }
+
+  rotate() { this.turns += 1; this.look(); this.resize(); }
+
+  private onKey = (e: KeyboardEvent) => {
+    if (e.key.toLowerCase() !== 'r' || e.ctrlKey || e.metaKey || e.altKey || e.target instanceof HTMLInputElement) return;
+    this.rotate();
+  };
 
   resize() {
     const w = this.host.clientWidth, h = this.host.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     // Fit the board's projected box (with room for labels) into the canvas.
-    const box = new THREE.Box3().setFromObject(this.scene), corners: THREE.Vector3[] = [];
+    const box = this.fitBox, corners: THREE.Vector3[] = [];
     for (const x of [box.min.x, box.max.x]) for (const y of [box.min.y, box.max.y + 30]) for (const z of [box.min.z, box.max.z]) corners.push(new THREE.Vector3(x, y, z));
     this.camera.updateMatrixWorld();
     const inv = this.camera.matrixWorldInverse, pts = corners.map((c) => c.clone().applyMatrix4(inv));
@@ -132,7 +174,13 @@ export class JourneyBoard {
     this.active.geometry.dispose();
     this.active.geometry = new THREE.BufferGeometry().setFromPoints([this.ground(s.from), this.ground(s.to)]);
     this.segStart = performance.now();
-    const on = new Set([s.from, s.to]);
+    this.lit(new Set([s.from, s.to]));
+    this.ring.position.copy(this.ground(s.to)).setY(2);
+    this.dirty = true;
+  }
+
+  /** Light these things (label and block); everything else is plain. */
+  protected lit(on: Set<string>) {
     for (const [id, el] of this.labelEls) el.classList.toggle('sel', on.has(id));
     for (const [id, g] of this.nodeMeshes) {
       g.traverse((o) => {
@@ -143,7 +191,6 @@ export class JourneyBoard {
         own.emissive.set(on.has(id) ? 0xe0703a : 0x000000); own.emissiveIntensity = on.has(id) ? 0.28 : 0;
       });
     }
-    this.ring.position.copy(this.ground(s.to)).setY(2);
     this.dirty = true;
   }
 
@@ -182,7 +229,8 @@ export class JourneyBoard {
   dispose() {
     cancelAnimationFrame(this.raf);
     window.removeEventListener('ga-theme', this.onTheme);
+    window.removeEventListener('keydown', this.onKey);
     this.observers.forEach((o) => o.disconnect());
-    this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove(); this.layer.remove();
+    this.renderer.dispose(); this.renderer.forceContextLoss(); this.renderer.domElement.remove(); this.layer.remove(); this.tools.remove();
   }
 }

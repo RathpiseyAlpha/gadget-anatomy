@@ -72,7 +72,7 @@ describe('addresses', () => {
 describe('journeys', () => {
   it('every step names a place and things that exist; a step is at most three sentences; no invented numbers', async () => {
     const { JOURNEYS } = await import('./journeys.ts');
-    expect(JOURNEYS.map((j) => j.id)).toEqual(['press-a-key', 'save-a-photo', 'open-a-website', 'pay-with-qr']);
+    expect(JOURNEYS.map((j) => j.id)).toEqual(['press-a-key', 'save-a-photo', 'open-a-website', 'pay-with-qr', 'tap-to-pay', 'borrow-a-book', 'packet-trip', 'cross-the-ocean', 'repair-a-cable']);
     for (const j of JOURNEYS) {
       const ids = new Set(j.nodes.map((n) => n.id));
       expect(ids.size, j.id).toBe(j.nodes.length);
@@ -88,6 +88,40 @@ describe('journeys', () => {
         expect(s.text, s.title).not.toMatch(/\d+\s?(ms|seconds?|minutes?|%|Mbps|km|times)/i);
       }
     }
+  });
+});
+
+describe('network scenes (SPEC 14.1)', () => {
+  it('every node sits in a place, every link and trip hop joins real nodes, layers start with Devices, and the words stay plain', async () => {
+    const { SCENES, LAYER_NAMES } = await import('./scenes.ts');
+    expect(SCENES.map((s) => s.id)).toEqual(['pan', 'home', 'school-lab', 'campuses', 'internet', 'undersea']);
+    for (const sc of SCENES) {
+      const ids = new Set(sc.nodes.map((n) => n.id));
+      expect(ids.size, sc.id).toBe(sc.nodes.length);
+      for (const n of sc.nodes) expect(n.place, `${sc.id} ${n.id}`).toBeLessThan(sc.places.length);
+      sc.places.forEach((_, k) => expect(sc.nodes.some((n) => n.place === k), `${sc.id} place ${k} is empty`).toBe(true));
+      const joined = (a: string, b: string) => sc.links.some((l) => (l.from === a && l.to === b) || (l.from === b && l.to === a));
+      for (const l of sc.links) expect(ids.has(l.from) && ids.has(l.to), `${sc.id}: ${l.from}-${l.to}`).toBe(true);
+      expect(sc.trip.length, sc.id).toBeGreaterThanOrEqual(2);
+      sc.trip.forEach((id, i) => { expect(ids.has(id), `${sc.id} trip ${id}`).toBe(true); if (i) expect(joined(sc.trip[i - 1]!, id), `${sc.id} trip ${sc.trip[i - 1]}-${id}`).toBe(true); });
+      expect(sc.layers[0]!.id, sc.id).toBe('devices');
+      expect(new Set(sc.layers.map((l) => l.id)).size, sc.id).toBe(sc.layers.length);
+      for (const l of sc.layers) {
+        expect(LAYER_NAMES[l.id], l.id).toBeTruthy();
+        expect(sentences(l.text), `${sc.id} ${l.id}`).toBeLessThanOrEqual(4);
+        expect(l.text, `${sc.id} ${l.id}`).not.toMatch(/\d+\s?(ms|seconds?|minutes?|%|Mbps|Gbps|km|miles|times)/i);
+      }
+      // A layer is only offered when the scene has something for it.
+      if (sc.layers.some((l) => l.id === 'cables')) expect(sc.links.some((l) => l.kind !== 'radio'), sc.id).toBe(true);
+      if (sc.layers.some((l) => l.id === 'radio')) expect(sc.links.some((l) => l.kind === 'radio'), sc.id).toBe(true);
+      if (sc.layers.some((l) => l.id === 'addresses')) expect(sc.nodes.some((n) => n.addr), sc.id).toBe(true);
+    }
+  });
+  it('the undersea sketch says it is simplified and uses no real cable names', async () => {
+    const { SCENES } = await import('./scenes.ts');
+    const sea = SCENES.find((s) => s.id === 'undersea')!;
+    expect(sea.summary).toMatch(/not to scale/i);
+    expect(JSON.stringify(sea)).not.toMatch(/SEA-ME-WE|MAREA|FASTER|Grace Hopper|AAE-1|TAT-|APG|SMW/);
   });
 });
 

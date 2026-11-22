@@ -1,7 +1,7 @@
 # Gadget Anatomy — plan
 
 Status: **M1 and M2 built, 2026-11-21**: the anatomy half (shelf, 3D viewer for the five devices, photo view, two-phone
-comparison, part close-ups, projector view, credits) and the four journeys, checked by `src/content/content.test.ts`
+comparison, part close-ups, projector view, credits) and the seven journeys, checked by `src/content/content.test.ts`
 and `tools/check.py` (100 browser checks). On 2026-11-22 the take-apart was rebuilt on the `/breakdown` method
 (decision 12, skill `.claude/skills/take-apart`). **M3, depth 2, under way** (section 13): the **Lenovo Legion 5 is
 built at depth 2** (2026-11-22, PC Anatomy's models with credit): 53 parts on six levels you can open (the laptop, its
@@ -400,3 +400,27 @@ Reuses the M4 steps as its answer key, so M4 for the PC comes first.
 2. **Undersea map:** the simplified drawn map for now (my recommendation), or wait for the real data?
 3. **Desktop PC:** port it before M4 and M5 (my recommendation, it is also depth-2 item 3), or build a smaller PC only
    for M5?
+
+### 14.5 What was decided and built (2026-11-22)
+
+The instructor followed all three recommendations (7a first, a drawn undersea map, the desktop PC port before M4 and M5), then
+asked to reuse Archboard's more realistic nodes.
+
+- **7a built:** *Tap to pay (NFC)*, *Borrow a library book (RFID)*, *A packet's trip* (`src/content/journeys.ts`); two new
+  block shapes, `coil` and `tag`.
+- **7b built:** six network scenes in `src/content/scenes.ts` (*Around you*, *A home network*, *A school computer lab*,
+  *Two campuses, one network*, *The internet*, *Under the sea*); layers Devices, Cables, Radio, Addresses, Packets, turned on
+  one at a time (buttons, Add and Hide, the arrow keys; the address `#/n/<scene>?l=cables,radio` keeps them). The board is
+  the journey board with links and layers added (`src/three/scene.ts`); the page is `src/ui/scene.ts`. The home page has
+  three tabs, Journeys, Networks and Under the sea, in one row of cards, so it still fits one screen.
+  Addresses are ordinary private ranges (192.168.1.x, 10.x.x.x) shown as examples.
+- **7c built:** *Across the ocean* and *Repairing a cable* (journeys) and *Under the sea* (a scene: five tiles and eight
+  example routes, stated to be a simplified sketch, not to scale, with no real cable named; a unit test guards that).
+  **Decision 17:** no real cable data until its licence has been read (TeleGeography's terms could not be read on
+  2026-11-22).
+- **Decision 18 (instructor, 2026-11-22): reuse Archboard's block style.** Journey and scene blocks now have a light sticker
+  with a generic line icon on the top face, rack servers with status lights, drive bays and vents, routers with lights,
+  cylinders for storage (`src/three/nodes.ts`); the 32 line icons are copied from Archboard (`src/three/lineicons.ts`,
+  credited). Generic icons only: no AWS or product logos, as before. Archboard's code is copied, not imported.
+- **Not done:** step-through narration of a packet inside the network scenes beyond the Packets loop; the undersea map
+  from real data; the globe. Next: the desktop PC port, then M4, then M5.

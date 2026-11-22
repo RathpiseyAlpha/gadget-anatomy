@@ -173,6 +173,80 @@ try:
     time.sleep(2.0)
     check("a step's 'See the ... in the laptop' opens that part in 3D", p.js("return location.hash").startswith("#/d/laptop/lap-"), p.js("return location.hash"))
 
+    # M7a: three more journeys (SPEC 14.1), each opened from the home page and stepped to its end.
+    for jid, title, n_steps, places, last in (
+        ("tap-to-pay", "Tap to pay (NFC)", 8, ["Inside your phone", "The shop's card reader", "Payment network and bank"], "The reader beeps"),
+        ("borrow-a-book", "Borrow a library book (RFID)", 7, ["The book", "The checkout desk", "The library's computer"], 'The desk says "borrowed"'),
+        ("packet-trip", "A packet's trip", 9, ["Your home", "Your provider", "Across the internet", "The website's data centre"], "Home again"),
+    ):
+        p.goto(URL, wait=2.0)
+        p.js(f"[...document.querySelectorAll('.jcard')].find(a => a.textContent.includes({json.dumps(title)})).click();")
+        wait(p, "return !!document.getElementById('count') && !!document.querySelector('.board canvas')")
+        time.sleep(0.8)
+        jn = p.js("return {count: document.getElementById('count').textContent, ribbon: [...document.querySelectorAll('.ribbon li')].map(l => l.textContent.replace('✓', '').trim()), hash: location.hash, steps: document.querySelectorAll('#steps button').length}")
+        p.js(f"document.querySelector('[data-step=\"{n_steps - 1}\"]').click();")
+        time.sleep(0.5)
+        jl = p.js("return [document.getElementById('stitle').textContent, document.getElementById('next').textContent, [...document.querySelectorAll('.ribbon .done')].length]")
+        check(f"the journey '{title}' opens from the home page at step 1 of {n_steps} with its {len(places)} places, and its last step is '{last}'",
+              jn["count"].startswith(f"Step 1 of {n_steps}") and jn["ribbon"] == places and jn["hash"] == f"#/j/{jid}/1" and jn["steps"] == n_steps
+              and jl[0] == last and jl[1] == "Start again", json.dumps([jn, jl])[:260])
+
+    # M7b: network scenes (SPEC 14.1). The Networks tab on the home page, a scene's layers one at a time, the address in the URL.
+    p.goto(URL, wait=2.0)
+    p.js("document.getElementById('tab-n').click();")
+    tn = p.js("return {cards: document.querySelectorAll('#panel-n .jcard').length, netsShown: !document.getElementById('panel-n').hidden, jrnHidden: document.getElementById('panel-j').hidden, sel: document.querySelector('.tab[aria-selected=true]').textContent}")
+    check("the Networks tab on the home page shows the five network scenes and hides the journeys", tn["cards"] == 5 and tn["netsShown"] and tn["jrnHidden"] and tn["sel"] == "Networks", json.dumps(tn))
+    p.js("document.getElementById('tab-n').focus();")
+    key(p, "ArrowLeft", vk=37)
+    tj = p.js("return {sel: document.querySelector('.tab[aria-selected=true]').textContent, jrn: !document.getElementById('panel-j').hidden, nets: document.getElementById('panel-n').hidden}")
+    check("the left arrow on a tab moves to the other tab and back to the journeys", tj["sel"] == "Journeys" and tj["jrn"] and tj["nets"], json.dumps(tj))
+    p.js("document.getElementById('tab-n').click();")
+    p.js("[...document.querySelectorAll('#panel-n .jcard')].find(a => a.textContent.includes('A home network')).click();")
+    wait(p, "return !!document.getElementById('count') && !!document.querySelector('.board canvas')")
+    time.sleep(0.8)
+    SC = "return {count: document.getElementById('count').textContent, title: document.getElementById('stitle').textContent, pressed: [...document.querySelectorAll('[data-layer][aria-pressed=true]')].map(b => b.textContent), next: document.getElementById('next').textContent, back: document.getElementById('back').disabled, hash: location.hash, labels: [...document.querySelectorAll('.board .lbl')].map(l => l.textContent)}"
+    s1 = p.js(SC)
+    check("a scene opens with only Devices on: layer 1 of 5, the first layer's card, Add cables offered, Hide disabled",
+          s1["count"].startswith("Layer 1 of 5") and s1["pressed"] == ["Devices"] and s1["next"] == "Add cables" and s1["back"] and s1["hash"] == "#/n/home", json.dumps(s1)[:240])
+    p.js("document.getElementById('next').click();")
+    p.js("document.querySelector('[data-layer=addresses]').click();")
+    s2 = p.js(SC)
+    check("Add cables turns cables on; a layer button turns Addresses on, puts the example addresses on the labels, and the card explains it",
+          s2["pressed"] == ["Devices", "Cables", "Addresses"] and s2["title"] == "Every device has an address" and any("192.168.1.1" in x for x in s2["labels"]) and s2["hash"] == "#/n/home?l=cables,addresses" and s2["next"] == "Add radio", json.dumps(s2)[:300])
+    p.js("document.getElementById('back').click();")
+    s3 = p.js(SC)
+    check("Hide the last layer takes Addresses off again, and the addresses leave the labels",
+          s3["pressed"] == ["Devices", "Cables"] and not any("192.168" in x for x in s3["labels"]) and s3["hash"] == "#/n/home?l=cables", json.dumps(s3)[:300])
+    for k in range(3): key(p, "ArrowRight", vk=39)
+    s4 = p.js(SC)
+    check("the right arrow adds layers in order until all five are on, and then offers Start again", s4["pressed"] == ["Devices", "Cables", "Radio", "Addresses", "Packets"] and s4["next"] == "Start again", json.dumps(s4)[:300])
+    p.goto(URL + "#/n/pan?l=radio,packets", wait=2.0)
+    time.sleep(0.6)
+    s5 = p.js(SC)
+    check("a scene opens from its address with the layers asked for turned on (and Devices always)", s5["pressed"] == ["Devices", "Radio", "Packets"] and s5["count"].startswith("Layer 4 of 4"), json.dumps(s5)[:240])
+
+    # The view controls on the journey and scene boards (Archboard's: 3D or Flat, Rotate view, the R key, a grid floor).
+    p.goto(URL + "#/n/home?l=cables,radio", wait=2.0)
+    time.sleep(0.8)
+    VW = "return {view: document.getElementById('board').dataset.boardView, turns: document.getElementById('board').dataset.boardTurns, flat: document.querySelector('[data-view=flat]').getAttribute('aria-pressed'), buttons: document.querySelectorAll('.board-tools button').length, sum: [...document.querySelectorAll('.board .lbl')].filter(l => l.style.display !== 'none').reduce((a, l) => a + Math.round(l.getBoundingClientRect().left + 3 * l.getBoundingClientRect().top), 0)}"
+    v0 = p.js(VW)
+    p.js("document.querySelector('[data-view=flat]').click();")
+    time.sleep(0.4)
+    v1 = p.js(VW)
+    p.js("document.querySelector('[data-view=\"3d\"]').click(); document.querySelector('[data-rotate]').click();")
+    time.sleep(0.4)
+    v2 = p.js(VW)
+    key(p, "r", vk=82)
+    time.sleep(0.4)
+    v3 = p.js(VW)
+    check("a board has a 3D / Flat switch and a Rotate view button: Flat looks straight down, Rotate turns a quarter, the R key turns again, and the labels follow",
+          v0["buttons"] == 3 and v0["view"] == "3d" and v0["turns"] == "0" and v1["view"] == "flat" and v1["flat"] == "true" and v1["sum"] != v0["sum"]
+          and v2["view"] == "3d" and v2["turns"] == "1" and v2["sum"] != v0["sum"] and v3["turns"] == "2" and v3["sum"] != v2["sum"], json.dumps([v0, v1, v2, v3]))
+    p.goto(URL + "#/j/tap-to-pay/3", wait=2.0)
+    time.sleep(0.6)
+    p.js("document.querySelector('[data-rotate]').click();")
+    check("a journey board has the same view controls", p.js("return document.getElementById('board').dataset.boardTurns") == "1" and p.js("return document.querySelectorAll('.board-tools button').length") == 3)
+
     p.goto(URL + "#/d/legion/legioncooling", wait=3.0)
     lg = p.js("return {canvas: !!document.querySelector('.stage canvas'), list: document.querySelectorAll('.plist [data-part]').length, card: document.querySelector('.part-card h2')?.textContent, src: [...document.querySelectorAll('.part-card .meta a')].map(a => a.getAttribute('aria-label') || a.textContent), brand: /LEGION|PC ANATOMY/.test(document.body.innerText)}")
     check("the Legion (PC Anatomy's model) opens in 3D with ten parts; its cards name their sources and credit the model", lg["canvas"] and lg["list"] == 10 and lg["card"] == "Cooling system"
@@ -237,6 +311,9 @@ try:
     p.goto(URL + "#/j/pay-with-qr/2", wait=1.5)
     p.js("document.getElementById('next').click();")
     check("without WebGL a journey says so and still steps through in words", p.js("return !!document.querySelector('.board .nogl') && document.getElementById('count').textContent.startsWith('Step 3 of 7')"))
+    p.goto(URL + "#/n/home", wait=1.5)
+    p.js("document.getElementById('next').click();")
+    check("without WebGL a scene says so and still adds its layers in words", p.js("return !!document.querySelector('.board .nogl') && document.getElementById('count').textContent.startsWith('Layer 2 of 5') && document.getElementById('stitle').textContent === 'Cables where it matters'"))
     p.goto(URL + "#/d/legion/legioncpu?in=legionboard", wait=1.5)
     nl = p.js("return {list: document.querySelectorAll('.plist [data-part]').length, nogl: !!document.querySelector('.nogl'), back: document.getElementById('upLink')?.textContent, card: document.querySelector('.part-card h2')?.textContent}")
     p.js("document.querySelector('.plist [data-part=\"legionstorage\"]').click();")
@@ -256,7 +333,7 @@ for w, h in ((1280, 720), (1366, 768), (1920, 1080)):
     p = page(w, h)
     try:
         bad = []
-        for frag in ("", "#/j/open-a-website/5", "#/j/save-a-photo/7", "#/d/iphone/phone-board", "#/d/galaxy/phone-battery", "#/d/laptop/lap-fan", "#/d/pc/pc-ram", "#/d/router/rt-board", "#/d/legion/legionboard", "#/d/legion/legioncpu?in=legionboard", "#/d/legion/legiondisplay-panel?in=legiondisplay", "#/d/legion/legionstorage-nand?in=legionstorage", "#/d/iphone/iphonechip-motion?in=iphone-inside", "#/d/iphone/iphonechip-a15?in=iphone-outside", "#/d/iphone/iphonecam-cameras?in=phone-camera", "#/d/laptop/lap-ssd?photo", "#/compare/phone-battery", "#/x/pc-ram", "#/x/pc-cpu", "#/show/pc/pc-cpu"):
+        for frag in ("", "#/j/open-a-website/5", "#/j/save-a-photo/7", "#/j/tap-to-pay/6", "#/j/borrow-a-book/4", "#/j/packet-trip/8", "#/n/home?l=cables,radio,addresses,packets", "#/n/campuses?l=cables,packets", "#/networks", "#/d/iphone/phone-board", "#/d/galaxy/phone-battery", "#/d/laptop/lap-fan", "#/d/pc/pc-ram", "#/d/router/rt-board", "#/d/legion/legionboard", "#/d/legion/legioncpu?in=legionboard", "#/d/legion/legiondisplay-panel?in=legiondisplay", "#/d/legion/legionstorage-nand?in=legionstorage", "#/d/iphone/iphonechip-motion?in=iphone-inside", "#/d/iphone/iphonechip-a15?in=iphone-outside", "#/d/iphone/iphonecam-cameras?in=phone-camera", "#/d/laptop/lap-ssd?photo", "#/compare/phone-battery", "#/x/pc-ram", "#/x/pc-cpu", "#/show/pc/pc-cpu"):
             p.goto(URL + frag, wait=1.6)
             r = p.js(FIT)
             if r:

@@ -87,12 +87,36 @@ main:focus { outline: none; }
 .device span { font: var(--t-body-sm); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .device .product, .device .count { display: block; }
 .device .product { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }   /* one line, so six cards fit one screen */
+.tabs-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s3); }
+.tabs-row h2 { margin: 0; }
+.tabs { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.tab { font: var(--t-ui); min-height: 44px; padding: 8px 16px; border: var(--bw) solid var(--edge); border-radius: var(--r-control); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--marker); color: var(--marker-ink); font-weight: 700; }
+[role="tabpanel"][hidden] { display: none; }
 .journeys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: var(--s4); }
 .jcard { display: grid; gap: 4px; align-content: start; height: 100%; padding: var(--s3) var(--s4); border: var(--bw) solid var(--edge); border-radius: var(--r-panel); background: var(--sheet);
   box-shadow: var(--pop); color: var(--ink); text-decoration: none; transition: transform var(--dur-press) var(--ease); }
 .jcard:hover { transform: var(--lift); }
-.jcard b { font: 700 15px/20px var(--font-mono); }
-.jcard span:not(.tag):not(.count) { font: var(--t-body-sm); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.jcard b { font: 700 15px/20px var(--font-mono); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jhead { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s2); min-width: 0; }
+.jhead .tag { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.jhead .count { white-space: nowrap; flex: none; }
+/* Eight cards in two even rows, and a shorter picture row on low screens, so the home page still fits one screen. */
+@media (min-width: 1200px) { .journeys { grid-template-columns: repeat(4, 1fr); } }
+@media (min-width: 1200px) and (max-height: 800px) {
+  .device { grid-template-rows: 84px auto; }
+  .device .thumb img { height: 80px; }
+}
+@media (min-width: 1200px) and (max-height: 800px) {
+  .shelf { gap: var(--s3); padding-top: var(--s3); padding-bottom: var(--s3); }
+  .hello h1 { font-size: 30px; line-height: 36px; }
+}
+@media (min-width: 1200px) and (max-height: 740px) {
+  .device span:not(.product):not(.count) { -webkit-line-clamp: 1; }
+  .device .txt { padding-block: var(--s2); }
+  .tabs-row { margin-bottom: var(--s2); }
+}
+.jcard span:not(.tag):not(.count):not(.jhead) { font: var(--t-body-sm); display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .jcard .count { font: var(--t-hint); color: var(--muted); }
 .jcard--cmp { background: var(--marker-soft); }
 .device .count { font: var(--t-hint); color: var(--muted); }
@@ -185,7 +209,7 @@ main:focus { outline: none; }
 .note a { color: var(--muted); }
 
 /* ---------- journey: the places on a ribbon, the board, one step at a time; one screen */
-.page--journey { height: 100dvh; min-height: 0; grid-template-rows: var(--bar-h) minmax(0, 1fr); overflow: hidden; }
+.page--journey, .page--scene { height: 100dvh; min-height: 0; grid-template-rows: var(--bar-h) minmax(0, 1fr); overflow: hidden; }
 .journey { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 0; }
 .ribbon { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; border-bottom: var(--bw) solid var(--edge); background: var(--sheet); }
 .ribbon li { flex: 1 1 auto; display: flex; align-items: center; gap: var(--s2); padding: var(--s3) var(--s4); font: var(--t-ui); color: var(--muted); white-space: nowrap; border-right: var(--bw-fine) solid var(--line); }
@@ -195,6 +219,7 @@ main:focus { outline: none; }
 .ribbon li[aria-current] { background: var(--marker); color: var(--marker-ink); font-weight: 700; }
 .journey-body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(320px, 29vw, 400px); min-height: 0; }
 .board { position: relative; min-width: 0; min-height: 0; display: grid; background: var(--stage); background-image: radial-gradient(var(--grid) 1.2px, transparent 1.3px); background-size: 24px 24px; }
+.board-tools { position: absolute; left: var(--s3); top: var(--s3); z-index: 3; display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
 .place-tag { position: absolute; font: 700 12px/16px var(--font-mono); color: var(--ink); background: var(--sheet); padding: 2px 6px; border-radius: 4px; white-space: nowrap; transform: translate(0, -100%); }
 .narr { padding: var(--s5); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s4); align-content: start; }
 .at-work .btn, .part-card .btn { white-space: normal; text-align: left; }
@@ -202,6 +227,7 @@ main:focus { outline: none; }
 .narr h2 { font: 700 24px/30px var(--font-mono); }
 .narr h2:focus { outline: none; }
 .at-work { display: grid; gap: var(--s2); padding: var(--s3) var(--s4); border: var(--bw-fine) solid var(--line); border-radius: var(--r-control); background: var(--sunken); }
+.layer-row { display: flex; flex-wrap: wrap; gap: var(--s2); }
 .at-work ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
 .nav-row .btn { flex: 1; }
 .steps-wrap { display: grid; gap: var(--s2); padding-top: var(--s3); border-top: var(--bw-fine) solid var(--line); }
@@ -278,7 +304,7 @@ tr:last-child td { border-bottom: 0; }
 
 /* ---------- narrow (phones): panels stack and the page scrolls; the bar's actions move into a menu */
 @media (max-width: 767.98px) {
-  .page--device, .page--compare, .page--closeup, .page--journey { height: auto; min-height: 100dvh; overflow: visible; }
+  .page--device, .page--compare, .page--closeup, .page--journey, .page--scene { height: auto; min-height: 100dvh; overflow: visible; }
   .journey-body { grid-template-columns: minmax(0, 1fr); }
   .board { height: 52vh; min-height: 300px; }
   .steps button[data-tip]::after { display: none; }   /* no hover on a phone; the step's name is its accessible name */

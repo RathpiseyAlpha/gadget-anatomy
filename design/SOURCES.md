@@ -53,3 +53,4 @@ and the photos' source. No logos are drawn on our models. Not affiliated with an
 ## Code
 
 - Three.js 0.170.0 (MIT), with its OrbitControls and RoundedBoxGeometry add-ons, from cdn.jsdelivr.net on the design page.
+- Line icons on the journey and network blocks (`src/three/lineicons.ts`): copied from Archboard (`../system-design-editor`, `apps/editor/src/ui/sprite.ts`), the same author's project; generic line icons only, no logos.

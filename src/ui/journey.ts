@@ -1,6 +1,6 @@
 // A journey: the places it crosses (a ribbon), the board, and one step at a time in plain words, with Back and Next.
 import { deviceById } from '../content/devices.ts';
-import { journeyById } from '../content/journeys.ts';
+import { journeyById, SEA_JOURNEYS } from '../content/journeys.ts';
 import { ROLES } from '../content/roles.ts';
 import { href } from '../router.ts';
 import { JourneyBoard } from '../three/journey.ts';
@@ -13,7 +13,7 @@ export function journey(root: HTMLElement, id: string, stepNo: number): View {
   let i = Math.min(Math.max(1, stepNo || 1), j.steps.length) - 1;
   const node = (nid: string) => j.nodes.find((n) => n.id === nid)!;
 
-  root.innerHTML = `${topBar(`<h1 class="title">${esc(j.title)}<small>Topic: ${esc(j.topic)}</small></h1>`, `<a class="btn btn--sm btn--ghost" href="#/journeys">All journeys</a>`)}
+  root.innerHTML = `${topBar(`<h1 class="title">${esc(j.title)}<small>Topic: ${esc(j.topic)}</small></h1>`, `<a class="btn btn--sm btn--ghost" href="${SEA_JOURNEYS.includes(j.id) ? '#/undersea' : '#/journeys'}">${SEA_JOURNEYS.includes(j.id) ? 'Under the sea' : 'All journeys'}</a>`)}
   <main class="journey" id="main" tabindex="-1">
     <ol class="ribbon" aria-label="Where this journey goes">${j.places.map((p, k) => `<li data-place="${k}">${esc(p)}</li>`).join('')}</ol>
     <div class="journey-body">
