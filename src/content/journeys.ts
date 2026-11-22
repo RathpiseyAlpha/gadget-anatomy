@@ -1,16 +1,13 @@
 // Journeys (SPEC section 4, M2): one everyday action followed step by step, from a finger to a data centre and back.
 // Plain words, no invented numbers (no times or speeds). Each step names where it happens and which things are at work.
+import type { Placed } from './props.ts';
 import type { Role, Topic } from './types.ts';
 
 /** A thing on the journey's board: a part inside a device, a device, or a building. */
-export interface JNode {
+export interface JNode extends Placed {
   id: string;
   label: string;
   role: Role;
-  /** How it is drawn: a flat chip, a box, a tall server, a storage drum, a tower with an antenna, a router. */
-  shape: 'chip' | 'box' | 'server' | 'disk' | 'tower' | 'router' | 'building' | 'coil' | 'tag';
-  /** The line icon on the block's sticker, if it should differ from the shape's usual one (names in three/lineicons.ts). */
-  icon?: string;
   /** Which place (a plate on the board) it stands in. */
   place: number;
   /** Position on the board (board units; x runs along the trip, z across it). */
@@ -45,12 +42,12 @@ export const JOURNEYS: Journey[] = [
     summary: 'From your finger on the keyboard to a letter on the screen, inside one laptop.',
     places: ['Inside the laptop'],
     nodes: [
-      { id: 'kb', label: 'Keyboard', role: 'input', shape: 'box', icon: 'cube', place: 0, x: 0, z: 60, part: { device: 'laptop', part: 'lap-keyboard' } },
-      { id: 'kchip', label: 'Keyboard chip', role: 'process', shape: 'chip', place: 0, x: 70, z: 60 },
-      { id: 'cpu', label: 'CPU', role: 'process', shape: 'chip', place: 0, x: 140, z: 20, part: { device: 'laptop', part: 'lap-cpu' } },
-      { id: 'ram', label: 'RAM', role: 'memory', shape: 'box', icon: 'layers', place: 0, x: 140, z: -50, part: { device: 'laptop', part: 'lap-ram' } },
-      { id: 'gpu', label: 'Graphics', role: 'process', shape: 'chip', place: 0, x: 220, z: 20 },
-      { id: 'screen', label: 'Screen', role: 'output', shape: 'box', place: 0, x: 300, z: -10, part: { device: 'laptop', part: 'lap-screen' } },
+      { id: 'kb', label: 'Keyboard', role: 'input', prop: 'keyboard', place: 0, x: 0, z: 60, part: { device: 'laptop', part: 'lap-keyboard' } },
+      { id: 'kchip', label: 'Keyboard chip', role: 'process', prop: 'chip', place: 0, x: 70, z: 60 },
+      { id: 'cpu', label: 'CPU', role: 'process', prop: 'soc', place: 0, x: 140, z: 20, part: { device: 'laptop', part: 'lap-cpu' } },
+      { id: 'ram', label: 'RAM', role: 'memory', prop: 'ram', place: 0, x: 140, z: -50, part: { device: 'laptop', part: 'lap-ram' } },
+      { id: 'gpu', label: 'Graphics', role: 'process', prop: 'gpu', place: 0, x: 220, z: 20 },
+      { id: 'screen', label: 'Screen', role: 'output', prop: 'screen', place: 0, x: 300, z: -10, part: { device: 'laptop', part: 'lap-screen' } },
     ],
     steps: [
       { place: 0, from: 'kb', to: 'kb', title: 'You press A', text: 'Under the key, two thin layers touch and close a tiny switch. The keyboard is an input: it takes something in from you.' },
@@ -66,13 +63,13 @@ export const JOURNEYS: Journey[] = [
     summary: 'From the camera to your phone\'s storage, then over Wi-Fi to a data centre far away.',
     places: ['Inside your phone', 'Your home', 'Your internet provider', 'A data centre'],
     nodes: [
-      { id: 'cam', label: 'Camera', role: 'input', shape: 'box', place: 0, x: 0, z: 40, part: { device: 'iphone', part: 'phone-camera' } },
-      { id: 'proc', label: 'Processor', role: 'process', shape: 'chip', place: 0, x: 70, z: 0, part: { device: 'iphone', part: 'phone-board' } },
-      { id: 'store', label: 'Phone storage', role: 'storage', shape: 'disk', place: 0, x: 70, z: 80 },
-      { id: 'router', label: 'Wi-Fi router', role: 'communicate', shape: 'router', place: 1, x: 190, z: 40, part: { device: 'router', part: 'rt-antenna' } },
-      { id: 'isp', label: 'Internet provider', role: 'communicate', shape: 'building', place: 2, x: 300, z: 40 },
-      { id: 'server', label: 'Cloud server', role: 'process', shape: 'server', place: 3, x: 420, z: 0 },
-      { id: 'cloud', label: 'Cloud storage', role: 'storage', shape: 'disk', place: 3, x: 420, z: 90 },
+      { id: 'cam', label: 'Camera', role: 'input', prop: 'camera', place: 0, x: 0, z: 40, part: { device: 'iphone', part: 'phone-camera' } },
+      { id: 'proc', label: 'Processor', role: 'process', prop: 'soc', place: 0, x: 70, z: 0, part: { device: 'iphone', part: 'phone-board' } },
+      { id: 'store', label: 'Phone storage', role: 'storage', prop: 'flash', place: 0, x: 70, z: 80 },
+      { id: 'router', label: 'Wi-Fi router', role: 'communicate', prop: 'router', place: 1, x: 190, z: 40, part: { device: 'router', part: 'rt-antenna' } },
+      { id: 'isp', label: 'Internet provider', role: 'communicate', prop: 'exchange', place: 2, x: 300, z: 40 },
+      { id: 'server', label: 'Cloud server', role: 'process', prop: 'rack', place: 3, x: 420, z: 0 },
+      { id: 'cloud', label: 'Cloud storage', role: 'storage', prop: 'storage', place: 3, x: 420, z: 90 },
     ],
     steps: [
       { place: 0, from: 'cam', to: 'proc', title: 'Light becomes numbers', text: 'Light lands on the camera\'s sensor, which turns it into numbers. The processor turns those numbers into a photo.' },
@@ -89,15 +86,15 @@ export const JOURNEYS: Journey[] = [
     summary: 'From pressing Enter to a page on your screen: Wi-Fi, your provider, DNS, a web server, and back.',
     places: ['Inside the laptop', 'Your home', 'Your internet provider', 'The internet', 'A data centre'],
     nodes: [
-      { id: 'kb', label: 'Keyboard', role: 'input', shape: 'box', place: 0, x: 0, z: 70, part: { device: 'laptop', part: 'lap-keyboard' } },
-      { id: 'cpu', label: 'CPU', role: 'process', shape: 'chip', place: 0, x: 60, z: 20, part: { device: 'laptop', part: 'lap-cpu' } },
-      { id: 'screen', label: 'Screen', role: 'output', shape: 'box', place: 0, x: 0, z: -30, part: { device: 'laptop', part: 'lap-screen' } },
-      { id: 'wifi', label: 'Wi-Fi card', role: 'communicate', shape: 'chip', place: 0, x: 120, z: 40, part: { device: 'laptop', part: 'lap-wifi' } },
-      { id: 'router', label: 'Wi-Fi router', role: 'communicate', shape: 'router', place: 1, x: 230, z: 40, part: { device: 'router', part: 'rt-antenna' } },
-      { id: 'isp', label: 'Internet provider', role: 'communicate', shape: 'building', place: 2, x: 340, z: 40 },
-      { id: 'dns', label: 'DNS server', role: 'communicate', shape: 'server', place: 3, x: 450, z: -10 },
-      { id: 'web', label: 'Web server', role: 'process', shape: 'server', place: 4, x: 570, z: 30 },
-      { id: 'disk', label: 'Storage', role: 'storage', shape: 'disk', place: 4, x: 570, z: 110 },
+      { id: 'kb', label: 'Keyboard', role: 'input', prop: 'keyboard', place: 0, x: 0, z: 70, part: { device: 'laptop', part: 'lap-keyboard' } },
+      { id: 'cpu', label: 'CPU', role: 'process', prop: 'soc', place: 0, x: 60, z: 20, part: { device: 'laptop', part: 'lap-cpu' } },
+      { id: 'screen', label: 'Screen', role: 'output', prop: 'screen', place: 0, x: 0, z: -30, part: { device: 'laptop', part: 'lap-screen' } },
+      { id: 'wifi', label: 'Wi-Fi card', role: 'communicate', prop: 'wifi-card', place: 0, x: 120, z: 40, part: { device: 'laptop', part: 'lap-wifi' } },
+      { id: 'router', label: 'Wi-Fi router', role: 'communicate', prop: 'router', place: 1, x: 230, z: 40, part: { device: 'router', part: 'rt-antenna' } },
+      { id: 'isp', label: 'Internet provider', role: 'communicate', prop: 'exchange', place: 2, x: 340, z: 40 },
+      { id: 'dns', label: 'DNS server', role: 'communicate', prop: 'rack', place: 3, x: 450, z: -10 },
+      { id: 'web', label: 'Web server', role: 'process', prop: 'rack', place: 4, x: 570, z: 30 },
+      { id: 'disk', label: 'Storage', role: 'storage', prop: 'storage', place: 4, x: 570, z: 110 },
     ],
     steps: [
       { place: 0, from: 'kb', to: 'cpu', title: 'You type the address', text: 'You type www.wikipedia.org and press Enter. The browser on the CPU gets ready to ask for the page.' },
@@ -116,12 +113,12 @@ export const JOURNEYS: Journey[] = [
     summary: 'From pointing your camera at a shop\'s code to "payment received" on the shop\'s phone.',
     places: ['Inside your phone', 'The mobile network', 'Your bank\'s data centre', 'The shop'],
     nodes: [
-      { id: 'cam', label: 'Camera', role: 'input', shape: 'box', icon: 'search', place: 0, x: 0, z: 40, part: { device: 'galaxy', part: 'phone-camera' } },
-      { id: 'proc', label: 'Banking app', role: 'process', shape: 'chip', place: 0, x: 70, z: 40, part: { device: 'galaxy', part: 'phone-board' } },
-      { id: 'tower', label: 'Phone tower', role: 'communicate', shape: 'tower', place: 1, x: 190, z: 40 },
-      { id: 'bank', label: 'Bank server', role: 'process', shape: 'server', place: 2, x: 310, z: 20 },
-      { id: 'ledger', label: 'Accounts', role: 'storage', shape: 'disk', place: 2, x: 310, z: 100 },
-      { id: 'shop', label: 'Shop\'s phone', role: 'output', shape: 'box', icon: 'phone', place: 3, x: 430, z: 40 },
+      { id: 'cam', label: 'Camera', role: 'input', prop: 'camera', place: 0, x: 0, z: 40, part: { device: 'galaxy', part: 'phone-camera' } },
+      { id: 'proc', label: 'Banking app', role: 'process', prop: 'soc', place: 0, x: 70, z: 40, part: { device: 'galaxy', part: 'phone-board' } },
+      { id: 'tower', label: 'Phone tower', role: 'communicate', prop: 'mast', place: 1, x: 190, z: 40 },
+      { id: 'bank', label: 'Bank server', role: 'process', prop: 'rack', place: 2, x: 310, z: 20 },
+      { id: 'ledger', label: 'Accounts', role: 'storage', prop: 'storage', place: 2, x: 310, z: 100 },
+      { id: 'shop', label: 'Shop\'s phone', role: 'output', prop: 'phone', place: 3, x: 430, z: 40 },
     ],
     steps: [
       { place: 0, from: 'cam', to: 'proc', title: 'The camera reads the code', text: 'You point the camera at the shop\'s QR code. The pattern of squares holds the shop\'s account details.' },
@@ -138,13 +135,13 @@ export const JOURNEYS: Journey[] = [
     summary: 'From holding your phone near a card reader to the beep: two coils, a secret code and your bank.',
     places: ['Inside your phone', 'The shop\'s card reader', 'Payment network and bank'],
     nodes: [
-      { id: 'wallet', label: 'Wallet app', role: 'process', shape: 'chip', icon: 'lock', place: 0, x: 0, z: 60, part: { device: 'iphone', part: 'phone-board' } },
-      { id: 'nfc', label: 'NFC chip', role: 'communicate', shape: 'chip', place: 0, x: 60, z: 60 },
-      { id: 'pcoil', label: 'Phone\'s coil', role: 'communicate', shape: 'coil', place: 0, x: 120, z: 10 },
-      { id: 'rcoil', label: 'Reader\'s coil', role: 'communicate', shape: 'coil', place: 1, x: 210, z: 10 },
-      { id: 'reader', label: 'Card reader', role: 'output', shape: 'box', icon: 'radio', place: 1, x: 280, z: 60 },
-      { id: 'net', label: 'Payment network', role: 'communicate', shape: 'building', place: 2, x: 370, z: 60 },
-      { id: 'bank', label: 'Bank server', role: 'process', shape: 'server', place: 2, x: 450, z: 10 },
+      { id: 'wallet', label: 'Wallet app', role: 'process', prop: 'chip', place: 0, x: 0, z: 60, part: { device: 'iphone', part: 'phone-board' } },
+      { id: 'nfc', label: 'NFC chip', role: 'communicate', prop: 'chip', place: 0, x: 60, z: 60 },
+      { id: 'pcoil', label: 'Phone\'s coil', role: 'communicate', prop: 'coil', place: 0, x: 120, z: 10 },
+      { id: 'rcoil', label: 'Reader\'s coil', role: 'communicate', prop: 'coil', place: 1, x: 210, z: 10 },
+      { id: 'reader', label: 'Card reader', role: 'output', prop: 'card-reader', place: 1, x: 280, z: 60 },
+      { id: 'net', label: 'Payment network', role: 'communicate', prop: 'office', place: 2, x: 370, z: 60 },
+      { id: 'bank', label: 'Bank server', role: 'process', prop: 'rack', place: 2, x: 450, z: 10 },
     ],
     steps: [
       { place: 0, from: 'wallet', to: 'wallet', title: 'You wake the wallet', text: 'You unlock the phone and hold it close to the reader. Your card is stored as a secret stand-in code, not as your real card number.' },
@@ -162,12 +159,12 @@ export const JOURNEYS: Journey[] = [
     summary: 'A tag with no battery wakes up at the desk and tells the library which book you are borrowing.',
     places: ['The book', 'The checkout desk', 'The library\'s computer'],
     nodes: [
-      { id: 'tag', label: 'RFID tag', role: 'memory', shape: 'tag', place: 0, x: 0, z: 60 },
-      { id: 'tcoil', label: 'Tag\'s aerial', role: 'communicate', shape: 'coil', place: 0, x: 70, z: 10 },
-      { id: 'rcoil', label: 'Reader\'s aerial', role: 'communicate', shape: 'coil', place: 1, x: 160, z: 10 },
-      { id: 'reader', label: 'RFID reader', role: 'input', shape: 'box', icon: 'radio', place: 1, x: 230, z: 60 },
-      { id: 'lib', label: 'Library computer', role: 'process', shape: 'server', place: 2, x: 330, z: 10 },
-      { id: 'cat', label: 'Catalogue', role: 'storage', shape: 'disk', place: 2, x: 330, z: 90 },
+      { id: 'tag', label: 'RFID tag', role: 'memory', prop: 'rfid-tag', place: 0, x: 0, z: 60 },
+      { id: 'tcoil', label: 'Tag\'s aerial', role: 'communicate', prop: 'coil', place: 0, x: 70, z: 10 },
+      { id: 'rcoil', label: 'Reader\'s aerial', role: 'communicate', prop: 'coil', place: 1, x: 160, z: 10 },
+      { id: 'reader', label: 'RFID reader', role: 'input', prop: 'rfid-reader', place: 1, x: 230, z: 60 },
+      { id: 'lib', label: 'Library computer', role: 'process', prop: 'tower-server', place: 2, x: 330, z: 10 },
+      { id: 'cat', label: 'Catalogue', role: 'storage', prop: 'storage', place: 2, x: 330, z: 90 },
     ],
     steps: [
       { place: 1, from: 'reader', to: 'rcoil', title: 'The desk makes a field', text: 'The reader at the checkout desk keeps a weak radio field switched on around its aerial, all day, waiting for a tag.' },
@@ -184,13 +181,13 @@ export const JOURNEYS: Journey[] = [
     summary: 'How a web page is cut into packets, passed router to router, and put back together far away.',
     places: ['Your home', 'Your provider', 'Across the internet', 'The website\'s data centre'],
     nodes: [
-      { id: 'laptop', label: 'Your laptop', role: 'process', shape: 'box', place: 0, x: 0, z: 50, part: { device: 'laptop', part: 'lap-wifi' } },
-      { id: 'home', label: 'Home router', role: 'communicate', shape: 'router', place: 0, x: 100, z: 50, part: { device: 'router', part: 'rt-antenna' } },
-      { id: 'isp', label: 'Provider\'s router', role: 'communicate', shape: 'router', place: 1, x: 220, z: 50 },
-      { id: 'ra', label: 'Router A', role: 'communicate', shape: 'router', place: 2, x: 320, z: 0 },
-      { id: 'rb', label: 'Router B', role: 'communicate', shape: 'router', place: 2, x: 420, z: 0 },
-      { id: 'rc', label: 'Router C', role: 'communicate', shape: 'router', place: 2, x: 370, z: 100 },
-      { id: 'dc', label: 'Web server', role: 'process', shape: 'server', place: 3, x: 540, z: 50 },
+      { id: 'laptop', label: 'Your laptop', role: 'process', prop: 'laptop', place: 0, x: 0, z: 50, part: { device: 'laptop', part: 'lap-wifi' } },
+      { id: 'home', label: 'Home router', role: 'communicate', prop: 'router', place: 0, x: 100, z: 50, part: { device: 'router', part: 'rt-antenna' } },
+      { id: 'isp', label: 'Provider\'s router', role: 'communicate', prop: 'core-router', place: 1, x: 220, z: 50 },
+      { id: 'ra', label: 'Router A', role: 'communicate', prop: 'core-router', place: 2, x: 320, z: 0 },
+      { id: 'rb', label: 'Router B', role: 'communicate', prop: 'core-router', place: 2, x: 420, z: 0 },
+      { id: 'rc', label: 'Router C', role: 'communicate', prop: 'core-router', place: 2, x: 370, z: 100 },
+      { id: 'dc', label: 'Web server', role: 'process', prop: 'rack', place: 3, x: 540, z: 50 },
     ],
     steps: [
       { place: 0, from: 'laptop', to: 'laptop', title: 'The request is cut into packets', text: 'Your laptop cuts what it wants to send into small pieces called packets. Each gets a number and a label with two addresses: where it is from and where it must go.' },
@@ -209,12 +206,12 @@ export const JOURNEYS: Journey[] = [
     summary: 'How a message gets from one continent to another: light in glass, on the seabed.',
     places: ['A data centre', 'A landing station', 'The seabed', 'The far shore'],
     nodes: [
-      { id: 'dc', label: 'Data centre', role: 'process', shape: 'server', place: 0, x: 0, z: 50 },
-      { id: 'land', label: 'Landing station', role: 'communicate', shape: 'building', place: 1, x: 110, z: 50 },
-      { id: 'cable', label: 'Cable on the seabed', role: 'communicate', shape: 'tag', icon: 'wave', place: 2, x: 220, z: 50 },
-      { id: 'rep', label: 'Repeater', role: 'power', shape: 'chip', icon: 'bolt', place: 2, x: 300, z: 50 },
-      { id: 'land2', label: 'Landing station', role: 'communicate', shape: 'building', place: 3, x: 410, z: 50 },
-      { id: 'dc2', label: 'Data centre', role: 'process', shape: 'server', place: 3, x: 490, z: 50 },
+      { id: 'dc', label: 'Data centre', role: 'process', prop: 'datacentre', place: 0, x: 0, z: 50 },
+      { id: 'land', label: 'Landing station', role: 'communicate', prop: 'landing', place: 1, x: 110, z: 50 },
+      { id: 'cable', label: 'Cable on the seabed', role: 'communicate', prop: 'sea-cable', place: 2, x: 220, z: 50 },
+      { id: 'rep', label: 'Repeater', role: 'power', prop: 'repeater', place: 2, x: 300, z: 50 },
+      { id: 'land2', label: 'Landing station', role: 'communicate', prop: 'landing', place: 3, x: 410, z: 50 },
+      { id: 'dc2', label: 'Data centre', role: 'process', prop: 'datacentre', place: 3, x: 490, z: 50 },
     ],
     steps: [
       { place: 0, from: 'dc', to: 'land', title: 'From the data centre to the shore', text: 'Your packets leave a data centre over fibre and reach a landing station: a building on the coast where an undersea cable comes ashore.' },
@@ -230,11 +227,11 @@ export const JOURNEYS: Journey[] = [
     summary: 'A cable breaks on the seabed. How a ship finds the fault, lifts the cable and mends it.',
     places: ['The landing station', 'The cable ship', 'The seabed'],
     nodes: [
-      { id: 'test', label: 'Test equipment', role: 'input', shape: 'box', icon: 'gauge', place: 0, x: 0, z: 50 },
-      { id: 'ship', label: 'Cable ship', role: 'process', shape: 'building', icon: 'layers', place: 1, x: 120, z: 50 },
-      { id: 'hook', label: 'Grapnel', role: 'input', shape: 'chip', icon: 'plug', place: 2, x: 230, z: 10 },
-      { id: 'fault', label: 'The break', role: 'power', shape: 'tag', icon: 'alert', place: 2, x: 230, z: 80 },
-      { id: 'spare', label: 'Spare cable', role: 'storage', shape: 'disk', place: 1, x: 120, z: 120 },
+      { id: 'test', label: 'Test equipment', role: 'input', prop: 'test-gear', place: 0, x: 0, z: 50 },
+      { id: 'ship', label: 'Cable ship', role: 'process', prop: 'ship', place: 1, x: 120, z: 50 },
+      { id: 'hook', label: 'Grapnel', role: 'input', prop: 'grapnel', place: 2, x: 230, z: 10 },
+      { id: 'fault', label: 'The break', role: 'power', prop: 'break', place: 2, x: 230, z: 80 },
+      { id: 'spare', label: 'Spare cable', role: 'storage', prop: 'cable-drum', place: 1, x: 120, z: 120 },
     ],
     steps: [
       { place: 0, from: 'test', to: 'fault', title: 'Light stops arriving', text: 'The landing station sees the signal stop. It sends test pulses down the cable, and the time the echo takes to return shows roughly how far away the break is.' },

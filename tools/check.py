@@ -203,6 +203,7 @@ try:
     p.js("document.getElementById('tab-n').click();")
     p.js("[...document.querySelectorAll('#panel-n .jcard')].find(a => a.textContent.includes('A home network')).click();")
     wait(p, "return !!document.getElementById('count') && !!document.querySelector('.board canvas')")
+    wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
     time.sleep(0.8)
     SC = "return {count: document.getElementById('count').textContent, title: document.getElementById('stitle').textContent, pressed: [...document.querySelectorAll('[data-layer][aria-pressed=true]')].map(b => b.textContent), next: document.getElementById('next').textContent, back: document.getElementById('back').disabled, hash: location.hash, labels: [...document.querySelectorAll('.board .lbl')].map(l => l.textContent)}"
     s1 = p.js(SC)
@@ -221,12 +222,27 @@ try:
     s4 = p.js(SC)
     check("the right arrow adds layers in order until all five are on, and then offers Start again", s4["pressed"] == ["Devices", "Cables", "Radio", "Addresses", "Packets"] and s4["next"] == "Start again", json.dumps(s4)[:300])
     p.goto(URL + "#/n/pan?l=radio,packets", wait=2.0)
+    wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
     time.sleep(0.6)
     s5 = p.js(SC)
     check("a scene opens from its address with the layers asked for turned on (and Devices always)", s5["pressed"] == ["Devices", "Radio", "Packets"] and s5["count"].startswith("Layer 4 of 4"), json.dumps(s5)[:240])
 
+    # SPEC decision 20: the boards draw the real things. The computer lab is a room at real size with its furniture
+    # (free-licence models, every file loaded), eight PC stations, the server and the switch cabinet, and nine cables.
+    p.goto(URL + "#/n/school-lab?l=cables", wait=2.0)
+    ok_lab = wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
+    lab = p.js("const b = document.getElementById('board').dataset; return {missing: b.boardMissing, things: b.boardThings, cables: b.boardCables, labels: document.querySelectorAll('.board .lbl').length, glb: performance.getEntriesByType('resource').filter(e => e.name.endsWith('.glb')).length}")
+    check("the computer lab is drawn as a real room: its furniture models all load, ten things (eight PCs, the server, the switch), nine cables",
+          ok_lab and lab["missing"] == "" and lab["things"] == "10" and lab["cables"] == "9" and lab["labels"] == 10 and lab["glb"] >= 4, json.dumps(lab))
+    for frag in ("#/n/undersea?l=cables", "#/j/repair-a-cable/3", "#/j/press-a-key/2"):
+        p.goto(URL + frag, wait=1.5)
+        ok = wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
+        bd = p.js("const b = document.getElementById('board').dataset; return [b.boardMissing, b.boardThings, document.querySelectorAll('.board .lbl').length]")
+        check(f"the board {frag} is drawn with every thing and no missing model", ok and bd[0] == "" and bd[1] == str(bd[2]) and bd[2] > 0, json.dumps(bd))
+
     # The view controls on the journey and scene boards (Archboard's: 3D or Flat, Rotate view, the R key, a grid floor).
     p.goto(URL + "#/n/home?l=cables,radio", wait=2.0)
+    wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
     time.sleep(0.8)
     VW = "return {view: document.getElementById('board').dataset.boardView, turns: document.getElementById('board').dataset.boardTurns, flat: document.querySelector('[data-view=flat]').getAttribute('aria-pressed'), buttons: document.querySelectorAll('.board-tools button').length, sum: [...document.querySelectorAll('.board .lbl')].filter(l => l.style.display !== 'none').reduce((a, l) => a + Math.round(l.getBoundingClientRect().left + 3 * l.getBoundingClientRect().top), 0)}"
     v0 = p.js(VW)
@@ -243,6 +259,7 @@ try:
           v0["buttons"] == 3 and v0["view"] == "3d" and v0["turns"] == "0" and v1["view"] == "flat" and v1["flat"] == "true" and v1["sum"] != v0["sum"]
           and v2["view"] == "3d" and v2["turns"] == "1" and v2["sum"] != v0["sum"] and v3["turns"] == "2" and v3["sum"] != v2["sum"], json.dumps([v0, v1, v2, v3]))
     p.goto(URL + "#/j/tap-to-pay/3", wait=2.0)
+    wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
     time.sleep(0.6)
     p.js("document.querySelector('[data-rotate]').click();")
     check("a journey board has the same view controls", p.js("return document.getElementById('board').dataset.boardTurns") == "1" and p.js("return document.querySelectorAll('.board-tools button').length") == 3)

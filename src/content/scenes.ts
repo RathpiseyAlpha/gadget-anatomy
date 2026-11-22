@@ -1,19 +1,16 @@
 // Network scenes (SPEC 14.1, slice 7b): one picture per size of network, from your pocket to the whole internet. The
 // learner turns on one idea at a time (Devices, Cables, Radio, Addresses, Packets). Plain words, no invented numbers:
 // the addresses are ordinary private or documentation addresses, shown as examples; counts say "a few" or "many".
-import type { JNode } from './journeys.ts';
+import type { Placed, Room, Scenery } from './props.ts';
 import type { Role } from './types.ts';
 
 export type SceneLayerId = 'devices' | 'cables' | 'radio' | 'addresses' | 'packets';
 
-/** A thing on the scene's board; drawn with the same shapes as a journey. */
-export interface SNode {
+/** A thing on the scene's board, drawn as the real thing (three/props.ts). */
+export interface SNode extends Placed {
   id: string;
   label: string;
   role: Role;
-  shape: JNode['shape'];
-  /** The line icon on its sticker, if not the shape's usual one (names in three/lineicons.ts). */
-  icon?: string;
   place: number;
   x: number;
   z: number;
@@ -26,6 +23,8 @@ export interface SLink {
   to: string;
   /** A cable (copper), a fibre (light in glass) or a radio link (Wi-Fi, Bluetooth). */
   kind: 'cable' | 'fibre' | 'radio';
+  /** In a room, the line across the floor (a z value) the cable runs along, like a cable duct; default: the far end's z. */
+  via?: number;
 }
 
 export interface SceneLayer {
@@ -48,6 +47,11 @@ export interface Scene {
   layers: SceneLayer[];
   /** The path a packet follows on the Packets layer (node ids, each pair joined by a link). */
   trip: string[];
+  /** A room at real size (positions in centimetres) instead of plates; its furniture. */
+  room?: Room;
+  scenery?: Scenery[];
+  /** The plates stand in the sea (the undersea sketch). */
+  ground?: 'sea';
 }
 
 export const LAYER_NAMES: Record<SceneLayerId, string> = { devices: 'Devices', cables: 'Cables', radio: 'Radio', addresses: 'Addresses', packets: 'Packets' };
@@ -57,11 +61,13 @@ export const SCENES: Scene[] = [
     id: 'pan', title: 'Around you', size: 'PAN, a personal area network',
     summary: 'A phone, earbuds and a watch talking to each other by radio.',
     places: ['Within arm\'s reach'],
+    room: { x0: -30, z0: -70, x1: 200, z1: 105, floor: 'wood', wall: 160 },
+    scenery: [{ kind: 'desk', x: 60, z: 0 }, { kind: 'plant', x: 168, z: -40 }, { kind: 'window', x: 60, z: -68 }],
     nodes: [
-      { id: 'phone', label: 'Phone', role: 'process', shape: 'box', icon: 'phone', place: 0, x: 80, z: 40, addr: '"My phone"' },
-      { id: 'buds', label: 'Earbuds', role: 'output', shape: 'chip', icon: 'wave', place: 0, x: 0, z: 0, addr: '"My earbuds"' },
-      { id: 'watch', label: 'Watch', role: 'input', shape: 'chip', icon: 'clock', place: 0, x: 0, z: 80, addr: '"My watch"' },
-      { id: 'speaker', label: 'Speaker', role: 'output', shape: 'box', icon: 'wave', place: 0, x: 160, z: 0, addr: '"Desk speaker"' },
+      { id: 'phone', label: 'Phone', role: 'process', prop: 'phone', y: 80, enlarge: 1.6, place: 0, x: 72, z: 12, addr: '"My phone"' },
+      { id: 'buds', label: 'Earbuds', role: 'output', prop: 'earbuds', y: 80, enlarge: 2.2, place: 0, x: 22, z: -18, addr: '"My earbuds"' },
+      { id: 'watch', label: 'Watch', role: 'input', prop: 'watch', y: 80, enlarge: 2.2, place: 0, x: 18, z: 18, addr: '"My watch"' },
+      { id: 'speaker', label: 'Speaker', role: 'output', prop: 'speaker', y: 80, enlarge: 1.4, place: 0, x: 104, z: -20, addr: '"Desk speaker"' },
     ],
     links: [{ from: 'phone', to: 'buds', kind: 'radio' }, { from: 'phone', to: 'watch', kind: 'radio' }, { from: 'phone', to: 'speaker', kind: 'radio' }],
     layers: [
@@ -76,16 +82,22 @@ export const SCENES: Scene[] = [
     id: 'home', title: 'A home network', size: 'LAN, a local area network',
     summary: 'The router at the heart of a home: Wi-Fi for phones, a cable for the TV, one line out to the internet.',
     places: ['Your home'],
+    room: { x0: -260, z0: -220, x1: 420, z1: 240, floor: 'wood', wall: 220 },
+    scenery: [
+      { kind: 'side-table', x: -100, z: -192 }, { kind: 'tv-cabinet', x: 120, z: -192 }, { kind: 'coffee-table', x: 120, z: -30 },
+      { kind: 'sofa', x: 120, z: 95, turn: 2 }, { kind: 'desk', x: -205, z: 80, turn: 1 }, { kind: 'side-table', x: -205, z: 190 },
+      { kind: 'plant', x: 370, z: -180 }, { kind: 'window', x: -258, z: -70, turn: 1 },
+    ],
     nodes: [
-      { id: 'ont', label: 'Fibre box', role: 'communicate', shape: 'box', icon: 'globe', place: 0, x: 0, z: 40, addr: 'a public address' },
-      { id: 'router', label: 'Wi-Fi router', role: 'communicate', shape: 'router', place: 0, x: 90, z: 40, addr: '192.168.1.1' },
-      { id: 'phone', label: 'Phone', role: 'process', shape: 'chip', icon: 'phone', place: 0, x: 190, z: -20, addr: '192.168.1.20' },
-      { id: 'laptop', label: 'Laptop', role: 'process', shape: 'box', icon: 'window', place: 0, x: 190, z: 40, addr: '192.168.1.21' },
-      { id: 'tv', label: 'Smart TV', role: 'output', shape: 'box', icon: 'window', place: 0, x: 190, z: 100, addr: '192.168.1.30' },
-      { id: 'printer', label: 'Printer', role: 'output', shape: 'box', icon: 'note', place: 0, x: 90, z: 110, addr: '192.168.1.40' },
+      { id: 'ont', label: 'Fibre box', role: 'communicate', prop: 'ont', y: 120, place: 0, x: -185, z: -212, addr: 'a public address' },
+      { id: 'router', label: 'Wi-Fi router', role: 'communicate', prop: 'router', y: 55, place: 0, x: -100, z: -192, addr: '192.168.1.1' },
+      { id: 'phone', label: 'Phone', role: 'process', prop: 'phone', y: 39, enlarge: 2, place: 0, x: 150, z: -30, addr: '192.168.1.20' },
+      { id: 'laptop', label: 'Laptop', role: 'process', prop: 'laptop', y: 80, enlarge: 1.4, turn: 1, place: 0, x: -212, z: 80, addr: '192.168.1.21' },
+      { id: 'tv', label: 'Smart TV', role: 'output', prop: 'tv', y: 68, place: 0, x: 120, z: -195, addr: '192.168.1.30' },
+      { id: 'printer', label: 'Printer', role: 'output', prop: 'printer', y: 55, turn: 1, place: 0, x: -205, z: 190, addr: '192.168.1.40' },
     ],
     links: [
-      { from: 'ont', to: 'router', kind: 'cable' }, { from: 'router', to: 'tv', kind: 'cable' },
+      { from: 'ont', to: 'router', kind: 'cable', via: -214 }, { from: 'router', to: 'tv', kind: 'cable', via: -214 },
       { from: 'router', to: 'phone', kind: 'radio' }, { from: 'router', to: 'laptop', kind: 'radio' }, { from: 'router', to: 'printer', kind: 'radio' },
     ],
     layers: [
@@ -101,20 +113,36 @@ export const SCENES: Scene[] = [
     id: 'school-lab', title: 'A school computer lab', size: 'LAN, a local area network',
     summary: 'Many PCs on cables joined by a switch, with a shared server.',
     places: ['The computer lab'],
+    room: { x0: -240, z0: -220, x1: 640, z1: 370, floor: 'tiles', wall: 220 },
+    scenery: [
+      { kind: 'whiteboard', x: 200, z: -218 }, { kind: 'teacher-desk', x: 460, z: -130, turn: 2 }, { kind: 'window', x: 520, z: -218 },
+      { kind: 'plant', x: 600, z: -40 }, { kind: 'shelf', x: -222, z: 260, turn: 1 }, { kind: 'projector-screen', x: 20, z: -185 },
+    ],
     nodes: [
-      { id: 'server', label: 'Lab server', role: 'storage', shape: 'server', place: 0, x: 0, z: 50, addr: '10.0.0.2' },
-      { id: 'switch', label: 'Network switch', role: 'communicate', shape: 'router', place: 0, x: 100, z: 50, addr: 'no address needed' },
-      { id: 'pc1', label: 'PC 1', role: 'process', shape: 'box', icon: 'window', place: 0, x: 200, z: -20, addr: '10.0.0.11' },
-      { id: 'pc2', label: 'PC 2', role: 'process', shape: 'box', icon: 'window', place: 0, x: 200, z: 25, addr: '10.0.0.12' },
-      { id: 'pc3', label: 'PC 3', role: 'process', shape: 'box', icon: 'window', place: 0, x: 200, z: 75, addr: '10.0.0.13' },
-      { id: 'pc4', label: 'PC 4', role: 'process', shape: 'box', icon: 'window', place: 0, x: 200, z: 120, addr: '10.0.0.14' },
+      { id: 'server', label: 'Lab server', role: 'storage', prop: 'tower-server', place: 0, x: -80, z: -183, addr: '10.0.0.2' },
+      { id: 'switch', label: 'Network switch', role: 'communicate', prop: 'net-cabinet', y: 150, place: 0, x: -170, z: -197, addr: 'no address needed' },
+      { id: 'pc1', label: 'PC 1', role: 'process', prop: 'pc', place: 0, x: 0, z: 0, addr: '10.0.0.11' },
+      { id: 'pc2', label: 'PC 2', role: 'process', prop: 'pc', place: 0, x: 150, z: 0, addr: '10.0.0.12' },
+      { id: 'pc3', label: 'PC 3', role: 'process', prop: 'pc', place: 0, x: 300, z: 0, addr: '10.0.0.13' },
+      { id: 'pc4', label: 'PC 4', role: 'process', prop: 'pc', place: 0, x: 450, z: 0, addr: '10.0.0.14' },
+      { id: 'pc5', label: 'PC 5', role: 'process', prop: 'pc', place: 0, x: 0, z: 210, addr: '10.0.0.15' },
+      { id: 'pc6', label: 'PC 6', role: 'process', prop: 'pc', place: 0, x: 150, z: 210, addr: '10.0.0.16' },
+      { id: 'pc7', label: 'PC 7', role: 'process', prop: 'pc', place: 0, x: 300, z: 210, addr: '10.0.0.17' },
+      { id: 'pc8', label: 'PC 8', role: 'process', prop: 'pc', place: 0, x: 450, z: 210, addr: '10.0.0.18' },
     ],
     links: [
-      { from: 'server', to: 'switch', kind: 'cable' },
-      { from: 'switch', to: 'pc1', kind: 'cable' }, { from: 'switch', to: 'pc2', kind: 'cable' }, { from: 'switch', to: 'pc3', kind: 'cable' }, { from: 'switch', to: 'pc4', kind: 'cable' },
+      { from: 'server', to: 'switch', kind: 'cable', via: 100 },
+      { from: 'switch', to: 'pc1', kind: 'cable', via: 100 },
+      { from: 'switch', to: 'pc2', kind: 'cable', via: 100 },
+      { from: 'switch', to: 'pc3', kind: 'cable', via: 100 },
+      { from: 'switch', to: 'pc4', kind: 'cable', via: 100 },
+      { from: 'switch', to: 'pc5', kind: 'cable', via: 100 },
+      { from: 'switch', to: 'pc6', kind: 'cable', via: 100 },
+      { from: 'switch', to: 'pc7', kind: 'cable', via: 100 },
+      { from: 'switch', to: 'pc8', kind: 'cable', via: 100 },
     ],
     layers: [
-      { id: 'devices', title: 'A room of computers', text: 'Four PCs are drawn, but a real lab may have many more. They all share one server for files and printing.' },
+      { id: 'devices', title: 'A room of computers', text: 'Eight PCs are drawn, but a real lab may have many more. They all share one server for files and printing.' },
       { id: 'cables', title: 'One cable each, to a switch', text: 'Each PC has its own cable to a network switch, so one broken cable cuts off only one PC. Cables are faster and steadier than Wi-Fi when many people work at once.' },
       { id: 'addresses', title: 'Addresses follow a pattern', text: 'The addresses share their first part, which tells every device "we are on the same network". Only the last number changes from one PC to the next.' },
       { id: 'packets', title: 'A switch sends it only where it belongs', text: 'A packet from PC 1 to the server goes to the switch, which knows which cable the server is on and sends it only there, not to the other PCs.' },
@@ -126,12 +154,12 @@ export const SCENES: Scene[] = [
     summary: 'Two sites far apart joined through a provider, as if they were in one building.',
     places: ['Campus A', 'The provider\'s network', 'Campus B'],
     nodes: [
-      { id: 'a-pc', label: 'PC at campus A', role: 'process', shape: 'box', icon: 'window', place: 0, x: 0, z: 60, addr: '10.1.0.11' },
-      { id: 'a-router', label: 'Campus A router', role: 'communicate', shape: 'router', place: 0, x: 80, z: 60, addr: '10.1.0.1' },
-      { id: 'p1', label: 'Provider router 1', role: 'communicate', shape: 'building', place: 1, x: 190, z: 60 },
-      { id: 'p2', label: 'Provider router 2', role: 'communicate', shape: 'building', place: 1, x: 290, z: 60 },
-      { id: 'b-router', label: 'Campus B router', role: 'communicate', shape: 'router', place: 2, x: 400, z: 60, addr: '10.2.0.1' },
-      { id: 'b-server', label: 'Server at campus B', role: 'storage', shape: 'server', place: 2, x: 480, z: 60, addr: '10.2.0.2' },
+      { id: 'a-pc', label: 'PC at campus A', role: 'process', prop: 'pc', place: 0, x: 0, z: 60, addr: '10.1.0.11' },
+      { id: 'a-router', label: 'Campus A router', role: 'communicate', prop: 'core-router', place: 0, x: 80, z: 60, addr: '10.1.0.1' },
+      { id: 'p1', label: 'Provider router 1', role: 'communicate', prop: 'exchange', place: 1, x: 190, z: 60 },
+      { id: 'p2', label: 'Provider router 2', role: 'communicate', prop: 'exchange', place: 1, x: 290, z: 60 },
+      { id: 'b-router', label: 'Campus B router', role: 'communicate', prop: 'core-router', place: 2, x: 400, z: 60, addr: '10.2.0.1' },
+      { id: 'b-server', label: 'Server at campus B', role: 'storage', prop: 'rack', place: 2, x: 480, z: 60, addr: '10.2.0.2' },
     ],
     links: [
       { from: 'a-pc', to: 'a-router', kind: 'cable' }, { from: 'a-router', to: 'p1', kind: 'fibre' }, { from: 'p1', to: 'p2', kind: 'fibre' },
@@ -150,11 +178,11 @@ export const SCENES: Scene[] = [
     summary: 'Thousands of networks, joined at exchange points, from your home to a data centre.',
     places: ['Your home', 'Your provider', 'An exchange point', 'A data centre'],
     nodes: [
-      { id: 'home', label: 'Home router', role: 'communicate', shape: 'router', place: 0, x: 0, z: 50, addr: 'one public address' },
-      { id: 'isp1', label: 'Your provider', role: 'communicate', shape: 'building', place: 1, x: 100, z: 50 },
-      { id: 'ixp', label: 'Exchange point', role: 'communicate', shape: 'building', place: 2, x: 210, z: 50 },
-      { id: 'isp2', label: 'Another provider', role: 'communicate', shape: 'building', place: 2, x: 310, z: 0 },
-      { id: 'dc', label: 'Data centre', role: 'process', shape: 'server', place: 3, x: 420, z: 50, addr: 'a public address' },
+      { id: 'home', label: 'Home router', role: 'communicate', prop: 'router', place: 0, x: 0, z: 50, addr: 'one public address' },
+      { id: 'isp1', label: 'Your provider', role: 'communicate', prop: 'exchange', place: 1, x: 100, z: 50 },
+      { id: 'ixp', label: 'Exchange point', role: 'communicate', prop: 'datacentre', place: 2, x: 210, z: 50 },
+      { id: 'isp2', label: 'Another provider', role: 'communicate', prop: 'exchange', place: 2, x: 310, z: 0 },
+      { id: 'dc', label: 'Data centre', role: 'process', prop: 'datacentre', place: 3, x: 420, z: 50, addr: 'a public address' },
     ],
     links: [
       { from: 'home', to: 'isp1', kind: 'fibre' }, { from: 'isp1', to: 'ixp', kind: 'fibre' }, { from: 'ixp', to: 'isp2', kind: 'fibre' }, { from: 'isp2', to: 'dc', kind: 'fibre' },
@@ -172,11 +200,11 @@ export const SCENES: Scene[] = [
     summary: 'Eight example routes that join the continents. Simplified, not to scale, not real cables.',
     places: ['North America', 'Europe', 'Africa', 'South-East Asia', 'Australia'],
     nodes: [
-      { id: 'na', label: 'Landing station', role: 'communicate', shape: 'building', place: 0, x: 0, z: 0 },
-      { id: 'eu', label: 'Landing station', role: 'communicate', shape: 'building', place: 1, x: 190, z: -80 },
-      { id: 'af', label: 'Landing station', role: 'communicate', shape: 'building', place: 2, x: 190, z: 110 },
-      { id: 'as', label: 'Landing station', role: 'communicate', shape: 'building', place: 3, x: 380, z: -10 },
-      { id: 'au', label: 'Landing station', role: 'communicate', shape: 'building', place: 4, x: 380, z: 130 },
+      { id: 'na', label: 'Landing station', role: 'communicate', prop: 'landing', place: 0, x: 0, z: 0 },
+      { id: 'eu', label: 'Landing station', role: 'communicate', prop: 'landing', place: 1, x: 190, z: -80 },
+      { id: 'af', label: 'Landing station', role: 'communicate', prop: 'landing', place: 2, x: 190, z: 110 },
+      { id: 'as', label: 'Landing station', role: 'communicate', prop: 'landing', place: 3, x: 380, z: -10 },
+      { id: 'au', label: 'Landing station', role: 'communicate', prop: 'landing', place: 4, x: 380, z: 130 },
     ],
     links: [
       { from: 'na', to: 'eu', kind: 'fibre' }, { from: 'na', to: 'as', kind: 'fibre' }, { from: 'eu', to: 'af', kind: 'fibre' }, { from: 'eu', to: 'as', kind: 'fibre' },
@@ -188,6 +216,7 @@ export const SCENES: Scene[] = [
       { id: 'packets', title: 'A message takes the shortest road it can', text: 'A message from South-East Asia to North America might cross Europe on the way, or go straight over the Pacific. Routers choose, and if a cable breaks they choose another.' },
     ],
     trip: ['as', 'eu', 'na'],
+    ground: 'sea',
   },
 ];
 

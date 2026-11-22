@@ -117,6 +117,22 @@ describe('network scenes (SPEC 14.1)', () => {
       if (sc.layers.some((l) => l.id === 'addresses')) expect(sc.nodes.some((n) => n.addr), sc.id).toBe(true);
     }
   });
+  it('every thing on a board is a known prop; furniture is known; a room holds its things and furniture', async () => {
+    const { SCENES } = await import('./scenes.ts');
+    const { JOURNEYS } = await import('./journeys.ts');
+    const { PROP_KINDS, SCENERY_KINDS } = await import('./props.ts');
+    for (const n of [...JOURNEYS.flatMap((j) => j.nodes), ...SCENES.flatMap((s) => s.nodes)]) expect(PROP_KINDS, n.id).toContain(n.prop);
+    for (const sc of SCENES) {
+      for (const s of sc.scenery ?? []) expect(SCENERY_KINDS, `${sc.id} ${s.kind}`).toContain(s.kind);
+      const r = sc.room;
+      if (!r) { expect(sc.scenery ?? [], sc.id).toEqual([]); continue; }
+      expect(sc.places.length, `${sc.id}: a room is one place`).toBe(1);
+      for (const p of [...sc.nodes, ...(sc.scenery ?? [])]) {
+        expect(p.x, `${sc.id} ${'id' in p ? p.id : p.kind}`).toBeGreaterThanOrEqual(r.x0); expect(p.x).toBeLessThanOrEqual(r.x1);
+        expect(p.z, `${sc.id} ${'id' in p ? p.id : p.kind}`).toBeGreaterThanOrEqual(r.z0); expect(p.z).toBeLessThanOrEqual(r.z1);
+      }
+    }
+  });
   it('the undersea sketch says it is simplified and uses no real cable names', async () => {
     const { SCENES } = await import('./scenes.ts');
     const sea = SCENES.find((s) => s.id === 'undersea')!;

@@ -429,3 +429,21 @@ asked to reuse Archboard's more realistic nodes.
   and saving. Present mode (P) could be added for classroom use if wanted.
 - **Not done:** step-through narration of a packet inside the network scenes beyond the Packets loop; the undersea map
   from real data; the globe. Next: the desktop PC port, then M4, then M5.
+- **Decision 20 (instructor, 2026-11-22): the boards show the real things, not blocks; free-licence 3D models where good
+  ones exist.** Replaces decision 18 (the stickers and line icons are gone); decision 19's grid floor and view controls stay.
+  - Every journey and scene node names a `prop` (`src/content/props.ts`: 40 kinds, from a PC station to a cable ship);
+    `src/three/props.ts` builds the electronics, parts, buildings and sea things in code at typical real sizes (approximate,
+    `design/SOURCES.md`), with PBR materials and lit screens; the phone and the laptop are the shelf's own iPhone 13 Pro
+    and Legion 5 models, put together and merged into one mesh per material; furniture is Poly Haven CC0 models (`src/three/assets.ts`,
+    `public/models/`, about 4 MB, loaded only by the boards that use them).
+  - Three scenes are rooms at real size in centimetres (`room`, `scenery`): *Around you* (a desk), *A home network* (a
+    living room) and *A school computer lab* (eight PC stations in two rows, a wall network cabinet with patch panel and
+    switch, a tower server, whiteboard, teacher's desk). The two walls nearest the viewer hide as the view turns.
+  - Cables are real cables: in a room they leave the back of a device, drop to the floor, run along a duct line in their
+    own lane and climb to the other end, with a plug at each end; fibre is yellow; undersea cables lie on a seabed under
+    see-through water. The packet rides the cable or the radio arc.
+  - The job colour (CLAUDE.md rule) stays on every thing as a soft pad under it and the label's dot; the pad glows when
+    the thing is at work. Studio lighting (decision 16) with soft shadows.
+  - The instructor chose to download the better Sketchfab electronics (CC BY 4.0, sign-in needed;
+    `design/research/model-shortlist.md`, section B) into `design/models-inbox/`; they then replace the code-built ones,
+    credited by name.

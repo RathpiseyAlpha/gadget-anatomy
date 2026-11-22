@@ -53,4 +53,33 @@ and the photos' source. No logos are drawn on our models. Not affiliated with an
 ## Code
 
 - Three.js 0.170.0 (MIT), with its OrbitControls and RoundedBoxGeometry add-ons, from cdn.jsdelivr.net on the design page.
-- Line icons on the journey and network blocks (`src/three/lineicons.ts`): copied from Archboard (`../system-design-editor`, `apps/editor/src/ui/sprite.ts`), the same author's project; generic line icons only, no logos.
+- The journey and network boards keep Archboard's grid floor and view controls (`../system-design-editor`, the same author's project). Its line icons were used until decision 20 and are no longer in the app.
+
+## 3D models on the boards (SPEC decision 20)
+
+Free-licence models in `public/models/`, packed as one GLB each with textures shrunk to 512 px (glTF Transform), listed
+in `src/three/assets.ts`. All from Poly Haven under CC0 1.0 (licence read 2026-11-22: https://polyhaven.com/license),
+downloaded with its public API:
+
+| File | Model | Author | Page |
+|---|---|---|---|
+| school-chair.glb | School Chair 01 | Ethan Place | https://polyhaven.com/a/SchoolChair_01 |
+| office-desk.glb | Metal Office Desk | Ulan Cabanilla | https://polyhaven.com/a/metal_office_desk |
+| sofa.glb | Sofa 01 | Kirill Sannikov | https://polyhaven.com/a/Sofa_01 |
+| coffee-table.glb | Modern Coffee Table 01 | Amin | https://polyhaven.com/a/modern_coffee_table_01 |
+| tv-cabinet.glb | Modern Wooden Cabinet | Patrik Pangerl | https://polyhaven.com/a/modern_wooden_cabinet |
+| side-table.glb | Side Table 01 | James Ray Cock | https://polyhaven.com/a/side_table_01 |
+| plant.glb | Potted Plant 02 (simplified) | Rico Cilliers | https://polyhaven.com/a/potted_plant_02 |
+| projector-screen.glb | Projector Screen | PeterM | https://polyhaven.com/a/projector_screen |
+| aircon.glb | Exterior Aircon Unit (simplified) | Monsta3D | https://polyhaven.com/a/exterior_aircon_unit |
+| table.glb | Wooden Table 02 | Serhii Khromov | https://polyhaven.com/a/wooden_table_02 |
+
+Waiting for the instructor: the Sketchfab CC BY 4.0 electronics in `design/research/model-shortlist.md` (section B),
+which need a signed-in download. Until then the electronics, parts, buildings and sea things are built in code
+(`src/three/props.ts`) from typical sizes, all **approximate** (except the phone and the laptop, which are the shelf's own
+iPhone 13 Pro and Legion 5 models at their published sizes): a 24-inch monitor (about 53 × 30 cm screen), a mid-tower
+PC (about 20 × 44 × 42 cm), a 42U server cabinet (about 60 × 200 × 100 cm; 1U = 44.45 mm, 19-inch rails 482.6 mm), a
+wall cabinet (60 × 50 × 45 cm), a 55-inch TV, a home router, a 6.1-inch phone, an M.2 2230 Wi-Fi card (22 × 30 mm), a
+SO-DIMM (about 70 × 30 mm). Buildings, the cable ship and the sea things are not to scale. In the rooms, cables are
+drawn thicker than real (about 3 cm across) so they can be seen, and small things on the desk are drawn larger
+(`enlarge` in `src/content/scenes.ts`).

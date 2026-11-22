@@ -8,7 +8,7 @@ Status: **M1 and M2 built** (anatomy: shelf, 3D viewer, photo view, compare, clo
 method (SPEC decision 12). M3, depth 2 (SPEC section 13), is under way: the Legion 5 (PC Anatomy's models) is built
 with six levels you can open (`Device.assemblies`, address `?in=<assembly>`); the iPhone 13 Pro is built too
 (`src/three/iphone.ts`, research in `design/research/iphone13pro.md`); the desktop PC (from PC Anatomy) is next, then M4 and M5.
-M7 (SPEC 14) is built: seven journeys and the network scenes (`src/content/scenes.ts`, `src/three/scene.ts`, `src/ui/scene.ts`, address `#/n/<scene>?l=<layers>`), with the home page's Journeys / Networks / Under the sea tabs. Journey and scene blocks use Archboard's look (`src/three/nodes.ts`, `lineicons.ts`). `design/` holds the design page (the plan's screens) and the tokens, copied to `src/styles/tokens.css`.
+M7 (SPEC 14) is built: seven journeys and the network scenes (`src/content/scenes.ts`, `src/three/scene.ts`, `src/ui/scene.ts`, address `#/n/<scene>?l=<layers>`), with the home page's Journeys / Networks / Under the sea tabs. Journey and scene boards draw the real things (SPEC decision 20): props in `src/three/props.ts` (kinds in `src/content/props.ts`), free-licence furniture models in `public/models/` (`src/three/assets.ts`), rooms at real size for three scenes, real cables. `design/` holds the design page (the plan's screens) and the tokens, copied to `src/styles/tokens.css`.
 
 Code: `src/content/` (typed data: roles, parts, devices, photos; wording is changed there only), `src/three/models.ts`
 (every 3D model, built in code in millimetres), `src/three/stage.ts` (the viewer: fit, turn, labels, picking, take
@@ -48,7 +48,11 @@ apart, theme, reduced motion, dispose), `src/ui/` (one function per page, each r
 - Layout (SPEC decision 10): working pages fit one screen from 1280 × 720 up with no page scrolling; controls at
   least 44 px; one breakpoint (under 768 px); buttons start with a verb; three font weights (800 only for the two display
   headlines). `tools/check.py` checks the no-scroll rule at three sizes: keep it passing.
-- Separate from Archboard: share its tokens and look, and (instructor, 2026-11-22) reuse its block style and line icons by copying them with a credit (`src/three/nodes.ts`, `lineicons.ts`, generic icons only, no AWS or product logos); do not import its code or depend on its build.
+- Separate from Archboard: share its tokens, its grid floor and its view controls (copied, never imported).
+- 3D models from elsewhere (decision 20): a free licence only (CC0 or CC BY), read on the model's own page; author,
+  licence and page in `src/three/assets.ts` (`MODELS`, shown on the credits page) and `design/SOURCES.md`; no brand
+  logo on the model; packed as one GLB in `public/models/` with textures at most 512 px, about 1 MB at most each.
+  Sketchfab files the instructor downloads go to `design/models-inbox/` first.
 
 ## Commands
 

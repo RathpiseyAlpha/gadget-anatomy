@@ -75,10 +75,8 @@ export interface StageOptions {
  *  reflected in the metal, and key, rim and kick lights. Directional lights shine the same at any distance, so the
  *  same rig lights a phone in millimetres and PC Anatomy's laptop at 20 mm a unit. */
 const rooms = new WeakMap<THREE.WebGLRenderer, THREE.Texture>();
-function light(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.02;
-  // The room is drawn once per renderer (the shelf's six thumbnails share one).
+/** The studio's reflected room, drawn once per renderer (the shelf's six thumbnails share one); the boards use it too. */
+export function studioRoom(renderer: THREE.WebGLRenderer): THREE.Texture {
   let env = rooms.get(renderer);
   if (!env) {
     const pmrem = new THREE.PMREMGenerator(renderer), room = new RoomEnvironment();
@@ -86,7 +84,12 @@ function light(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
     room.dispose(); pmrem.dispose();
     rooms.set(renderer, env);
   }
-  scene.environment = env;
+  return env;
+}
+function light(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.02;
+  scene.environment = studioRoom(renderer);
   scene.add(new THREE.HemisphereLight(0xccd9e2, 0x23211f, 0.3));
   for (const [c, i, x, y, z] of [[0xfff2e2, 2.2, -5, 7.5, 9], [0xb6d0e0, 1.6, -6, 3.5, -5], [0xa2bdcf, 0.55, 7, -4, 8]] as const) {
     const d = new THREE.DirectionalLight(c, i); d.position.set(x, y, z); scene.add(d);
