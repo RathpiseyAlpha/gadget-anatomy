@@ -1,12 +1,11 @@
 # Gadget Anatomy — plan
 
-Status: **M1 and M2 built, 2026-11-21**: the anatomy half (shelf, 3D viewer for the five devices, photo view, two-phone
-comparison, part close-ups, projector view, credits) and the seven journeys, checked by `src/content/content.test.ts`
-and `tools/check.py` (100 browser checks). On 2026-11-22 the take-apart was rebuilt on the `/breakdown` method
-(decision 12, skill `.claude/skills/take-apart`). **M3, depth 2, under way** (section 13): the **Lenovo Legion 5 is
-built at depth 2** (2026-11-22, PC Anatomy's models with credit): 53 parts on six levels you can open (the laptop, its
-main board, cooling, battery and screen, and on the board its SSD and RAM stick), every part with its sources; one
-realistic look for every device (decision 16); 118 browser checks. **Next: the iPhone 13 Pro at depth 2.**
+Status: **M1, M2, M3 (Legion 5, iPhone 13 Pro, Desktop PC, Inkjet & Laser printers at depth 2), M7 (9 journeys, 6 network
+scenes with real rooms and furniture), 2D software/install lessons (Decision 21) and topic-organised home (Decision 22)
+are built.** **Next (Section 16, Decisions 23–24, branch `revise/realistic-3d-labs-and-nav`):** rebuild all seven 3D lab
+pages in realistic 1:1 cm rooms with `office-desk.glb` and `school-chair.glb`, remove remaining analogies, enforce
+one-screen fit on every lab, and unify breadcrumbs, explicit `Back to <Parent>` buttons, and decluttered top bars across
+every page.
 Repository: https://github.com/RathpiseyAlpha/gadget-anatomy.
 
 ## 1. What it is
@@ -41,9 +40,10 @@ Archboard's learning mode is an add-on.
    colour means the same job on every device.
 2. **Real, then simple.** Real devices at their makers' published sizes, beside photos of the same devices taken
    apart. Then two short sentences and one example from a student's day.
-3. **Plain words for about age 12 and up.** Short sentences; every technical word explained the first time; no
-   comparisons stacked on comparisons (one per topic at most); no invented numbers. Written so it can be translated
-   (Khmer later) with no code change.
+3. **Plain words for about age 12 and up — no analogies.** Short sentences; every technical word explained the first
+   time; no analogies or metaphors to unrelated things (no kitchens, chefs, cows, filing cabinets, managers or bridges —
+   show the real people, devices and parts directly); no invented numbers. Written so it can be translated (Khmer later)
+   with no code change.
 4. **Different makers, same anatomy.** An iPhone and an Android phone side by side, the same parts lighting up on
    both. Brands change; the parts and their jobs do not.
 5. **Two scales, one look.** Inside the device is 3D (Three.js). Outside it, the room, the internet provider and the
@@ -447,3 +447,78 @@ asked to reuse Archboard's more realistic nodes.
   - The instructor chose to download the better Sketchfab electronics (CC BY 4.0, sign-in needed;
     `design/research/model-shortlist.md`, section B) into `design/models-inbox/`; they then replace the code-built ones,
     credited by name.
+
+## 15. Software, and a home page organised by topic (2026-11-30)
+
+Asked for by the instructor: redo the software topic with no comparisons at all (real situations with everyone involved),
+then integrate it and reorganise the home page for young learners. Plan, reviews and sources:
+`design/software-illustration-plan.md` (trials kept in `design/software-scenes-2d.html` and `design/install-os-2d.html`).
+
+- **Decision 21: the software lessons are 2D (SVG and HTML)**, because they are mostly screens, dialogs and text, which
+  3D renders poorly. Three linked views of one moment: the situation (people drawn as simple bodies from joint angles,
+  never in a job colour), the screen (our own generic look; real words only where a source gives them), and the inside
+  (the main board from above with what the CPU runs, what RAM holds and what the SSD holds; or, for the install, the four
+  drives the files pass through). Arrows show which way data moves: a line, a small tip, chevrons and two travelling dots
+  (chevrons only under reduced motion). Same tokens and job colours as the rest of the app; no logos.
+  Built: `#/learn/software/<step>` (Scene 1 and the memory step of Scene 2: no OS, installing, system and application
+  software with Remove the OS, RAM shared by four apps with a live RAM-in-use percentage and the page file) and
+  `#/learn/install/<step>` (12 steps: disk image, Rufus 4.16, boot menu, Windows Setup, first setup, desktop). Words in
+  `src/content/learn.ts`; drawing in `src/ui/learn-kit.ts`, `learn-software.ts`, `learn-install.ts`. The old 3D software
+  board (`#/lab/sw-os`, floating slabs) is gone; its address opens the new page. Not built yet: Scenes 3 to 7 of the plan
+  (GUI and CLI, utilities, platforms and formats, licences, productivity), and the phone layout that stacks the three views.
+- **Decision 22: the home page is organised by topic.** Top: the title and a numbered first-visit path (take apart a
+  phone, press a key, how software runs, open a website). Middle: the eight devices, four to a row with the picture beside
+  the name, so no name is cut short (the device's one-line description is the tile's tooltip). Bottom: six topics as tabs
+  (Input and output, Memory and storage, Software, Networks, Under the sea, Cloud), one topic's cards at a time, at most
+  eight; a topic named after a part's job wears that job's colour, Software and Cloud are neutral and take the green
+  highlighter when picked. Cards say what kind they are (Journey, Network map, Step by step, 3D lab) and how long. Cards
+  are written for young readers (no course jargon). `#/t/<topic>` opens a topic; the old `#/networks`, `#/journeys`,
+  `#/cloud-tab` and `#/undersea` still work. A **Topics** menu in every page's top bar reaches every topic. Still one
+  screen at 1280 × 720, 1366 × 768 and 1920 × 1080. Replaces the home layout of decisions 11 and 14.5 (one row of
+  Journeys, Networks, 3D Labs and Under the sea tabs). The story film (`ict-story-ep1.html`) was removed on 2026-11-30.
+- **Also with decision 22:** every lab, cloud lab, journey and network map is titled as its card and leads "Back to
+  <topic>" (`topicOf` in `src/content/topics.ts`); lab buttons are verbs, not arrows. **Resolved in section 16 below:**
+  the five 3D lab pages and two cloud labs (`7` total, since `sw-os` was retired) did not fit one screen at 1280 × 720,
+  still used floating plates and analogies, and several pages still lacked explicit back links or had cluttered top bars.
+
+## 16. Realistic 3D lab rooms and unified page navigation (2026-11-30, branch `revise/realistic-3d-labs-and-nav`)
+
+Asked for by the instructor: revise all 3D lab scenarios to realistic, living 1:1 scenes with `office-desk.glb` and
+`school-chair.glb`, remove the story film (`ict-story-ep1.html`), and reorganise every page with clear categories,
+predictable routes, and explicit back navigation. Plan: `design/realistic-3d-labs-and-nav-plan.md`.
+
+- **Decision 23: all seven 3D labs run in realistic 1:1 cm rooms with living hardware and zero analogies.**
+  - Shared `LabRoomBase` (`src/three/lab-room.ts`, `1 unit = 1 cm`): tiled or wood floors, dynamic cutaway walls
+    (`updateWalls()`), Poly Haven CC0 `office-desk.glb` (200 × 79 × 95 cm) and `school-chair.glb` (57 × 101 × 68 cm),
+    real cables, and smooth camera focus presets (`Overview` / `Close-up`) so small real-size objects (M.2 SSD, SD card,
+    smart card, optical magnifier) stay true to scale while remaining easy to inspect.
+  - Living motion (honouring `prefers-reduced-motion`): spinning ATX PC fans, live-updating canvas screens, depressing
+    keys, feeding printer paper, sweeping scanner carriage, desk power-strip rocker switch (replacing the lever),
+    wall-mounted fibre ONT SC plug with LOS LED (replacing the knife-switch), seeking/parking HDD arm, sliding optical
+    tray, dipping smart card, and sliding RAID/datacentre bays.
+  - **Relationship to Decision 21 (`#/lab/sw-apps`):** Decision 21 still governs software screens, dialogs and licences
+    (2D Scenes 3–7 in `#/learn/software` remain the long-term target). Until Scenes 5–7 are built in 2D, `#/lab/sw-apps`
+    is upgraded as an interim realistic 3D office-desk lab (no bare-floor devices, no museum pedestals, VLC corrected to
+    Open Source).
+  - **One-screen fit (Decision 10) & zero analogies:** Every 3D lab and cloud lab page (`#/cloud/services`,
+    `#/cloud/deployment`, `#/lab/io-station`, `#/lab/io-display`, `#/lab/storage-drives`, `#/lab/storage-enterprise`,
+    `#/lab/sw-apps`) must fit `1280 × 720`, `1366 × 768` and `1920 × 1080` with zero page scroll and zero `.side`
+    scroll, enforced by `tools/check.py`. Remaining analogies in `src/content/cloud.ts` (cow, kitchen, meal kit, milk)
+    and `src/ui/labs.ts` (desk vs. filing cabinet) are replaced with plain real-world descriptions, guarded by
+    `src/content/content.test.ts`.
+- **Decision 24: unified breadcrumbs, explicit verb-led Back buttons, and decluttered top bars — keeping canonical routes.**
+  - **Keep existing concise canonical routes** (Decisions 9, 11, 14.5, 21, 22): `#/`, `#/t/<topic>`, `#/d/<device>[/<part>]`,
+    `#/compare`, `#/x/<part>`, `#/show/<device>`, `#/j/<journey>/<step>`, `#/n/<scene>`, `#/cloud/<lab>`, `#/lab/<lab>`,
+    `#/learn/<page>/<step>`, `#/credits` (plus `#/devices` alias and optional `?from=` return context). No breaking route
+    renames.
+  - **Every non-home page** displays a visible `Category › Page` breadcrumb and **one explicit verb-led Back button**
+    naming its exact parent (`Back to Devices`, `Back to Legion 5`, `Back to Software`, `Back to Cloud`, `Back to Home`,
+    or `Back to <Source Lesson>` when arriving via `?from=`). Button text starts with a verb and never uses arrow glyphs
+    (`←` / `→`), preserving Decisions 10 and 22.
+  - **Declutter top bars:** Remove competing sideways lesson-jumping buttons (`See pixels and scanners`, `See your own,
+    rented, or both`, `See it in 2D`, `See the install, step by step`, `See how software runs`) from top bars; keep at
+    most one focused utility action (such as `Present` on a device). Move ordered lesson-to-lesson navigation to a compact
+    in-category stepper (`Previous` / `Next` within the current topic) in the side panel footer.
+  - **Standalone 2D SVG pages** (`public/week1-cloud-services.html`, `public/week1-cloud-deployment.html`,
+    `public/laser-cycle.html`) use the same verb-led `Back to <Parent>` links without arrows or stale hashes; the 2D Cloud
+    pages stay as clean WebGL-off fallback / secondary view rather than competing top-bar buttons.

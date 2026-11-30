@@ -3,12 +3,18 @@
 A free, standalone web app for anyone who wants to know how their devices work, mostly young students: real devices
 (iPhone, Android phone, laptop, gaming laptop, PC, router) in 3D that come apart, and journeys that follow everyday actions out to the
 internet (SPEC.md). Owner: Heng Rathpisey. Repository: https://github.com/RathpiseyAlpha/gadget-anatomy.
-Status: **M1 and M2 built** (anatomy: shelf, 3D viewer, photo view, compare, close-ups, projector, credits; journeys:
-`src/content/journeys.ts`, `src/three/journey.ts`, `src/ui/journey.ts`), and the take-apart after the `/breakdown`
-method (SPEC decision 12). M3, depth 2 (SPEC section 13), is under way: the Legion 5 (PC Anatomy's models) is built
-with six levels you can open (`Device.assemblies`, address `?in=<assembly>`); the iPhone 13 Pro is built too
-(`src/three/iphone.ts`, research in `design/research/iphone13pro.md`); the desktop PC (from PC Anatomy) is next, then M4 and M5.
-M7 (SPEC 14) is built: seven journeys and the network scenes (`src/content/scenes.ts`, `src/three/scene.ts`, `src/ui/scene.ts`, address `#/n/<scene>?l=<layers>`), with the home page's Journeys / Networks / Under the sea tabs. Journey and scene boards draw the real things (SPEC decision 20): props in `src/three/props.ts` (kinds in `src/content/props.ts`), free-licence furniture models in `public/models/` (`src/three/assets.ts`), rooms at real size for three scenes, real cables. `design/` holds the design page (the plan's screens) and the tokens, copied to `src/styles/tokens.css`.
+Status: **M1, M2, M3 (Legion 5, iPhone 13 Pro, Desktop PC, Inkjet & Laser printers at depth 2), M7 (9 journeys, 6 network
+scenes with real rooms and furniture), 2D software/install lessons (`#/learn/software`, `#/learn/install`, SPEC decision
+21) and topic-organised home (`#/t/<topic>`, SPEC decision 22) are built.** The story film (`ict-story-ep1.html`) has
+been removed. **Active branch (`revise/realistic-3d-labs-and-nav`, SPEC Section 16 Decisions 23–24):** rebuild all seven
+3D labs in realistic 1:1 cm rooms with `office-desk.glb` and `school-chair.glb`, enforce one-screen fit and zero
+analogies, and unify breadcrumbs, explicit verb-led `Back to <Parent>` navigation, and decluttered top bars across every
+page. `design/` holds the design page, plans (`design/realistic-3d-labs-and-nav-plan.md`,
+`design/software-illustration-plan.md`) and tokens, copied to `src/styles/tokens.css`.
+
+Software lessons and the home page's topics (SPEC 15, decisions 21 and 22): words in `src/content/learn.ts` and
+`src/content/topics.ts`, 2D drawing in `src/ui/learn-kit.ts`, `learn-software.ts`, `learn-install.ts` (SVG classes start
+with `s-`, page classes with `lr-`), routes `#/learn/<page>/<step>` and `#/t/<topic>`.
 
 Code: `src/content/` (typed data: roles, parts, devices, photos; wording is changed there only), `src/three/models.ts`
 (every 3D model, built in code in millimetres), `src/three/stage.ts` (the viewer: fit, turn, labels, picking, take
