@@ -1,10 +1,23 @@
-// #/learn/software/<step>: How software runs a computer (design/software-illustration-plan.md, Scene 1 and the memory
-// step of Scene 2; SPEC decision 21). Three views of one moment: the situation, Dara's screen, and inside the laptop.
-import { SOFTWARE as T, SOFTWARE_ORDER as ORDER, type SoftwareStep, type SoftwareStepText } from '../content/learn.ts';
+// #/learn/software/<step>: How software runs a computer (design/software-illustration-plan.md Part 1, Scenes 1–4;
+// SPEC decision 21). Three views of one moment: the situation, screen, and inside the laptop.
+import {
+  SOFTWARE as T,
+  SOFTWARE_ORDER as ORDER,
+  type DriverMode,
+  type ErrorState,
+  type NetMode,
+  type SecurityTab,
+  type ShellKind,
+  type SoftwareStep,
+  type SoftwareStepText,
+  type UiTask,
+  type UtilityKind,
+} from '../content/learn.ts';
 import { backTo, topicOf } from '../content/topics.ts';
 import { href } from '../router.ts';
 import { backLink, esc, topBar, wireTopBar, type View } from './common.ts';
 import { ARROW_DEFS, COUNTER, crops, flowPath, frame, laptopSide, panel, person, SCENE_T, sc, shopCounter, textW, wordsHtml } from './learn-kit.ts';
+import { renderExtraSoftwareStep } from './learn-software-more.ts';
 
 type Pt = [number, number];
 type RamRow = { label: string; n: number; moved: number };
@@ -25,7 +38,27 @@ const FLOWS: Record<Flow, [string, Pt, boolean?]> = {
 };
 
 export function learnSoftware(root: HTMLElement, first: SoftwareStep): View {
-  const S = { s: first, os: true, tabs: 3, sheetUsed: false, moved: {} as Record<string, number>, last: '', justMoved: [] as string[], backFrom: false };
+  const S = {
+    s: first,
+    os: true,
+    tabs: 3,
+    sheetUsed: false,
+    moved: {} as Record<string, number>,
+    last: '',
+    justMoved: [] as string[],
+    backFrom: false,
+    cpuIdx: 1, // starts on Music player so playback while editing slides is immediate
+    fileSaved: false,
+    driver: 'none' as DriverMode,
+    secTab: 'lock' as SecurityTab,
+    netMode: 'both' as NetMode,
+    errState: 'normal' as ErrorState,
+    uiTask: '1' as UiTask,
+    shell: 'bash' as ShellKind,
+    utilSolved: { '4.1': false, '4.2': false, '4.3': false, '4.4': false } as Record<'4.1' | '4.2' | '4.3' | '4.4', boolean>,
+    utilWrong: null as UtilityKind | null,
+  };
+  const isCoreStep = (k: SoftwareStep) => k === '1.1' || k === '1.2' || k === '1.3' || k === '2.2';
 
   /* RAM in step 2.2: each program's memory in units. When RAM is full the OS moves parts of the memory of programs not
      in use right now to the page file: never all of a program, and never the one in use. */
@@ -243,32 +276,46 @@ export function learnSoftware(root: HTMLElement, first: SoftwareStep): View {
   const $ = <E extends HTMLElement = HTMLElement>(id: string) => root.querySelector<E>(`#${id}`)!;
 
   const render = (focusTitle = false) => {
-    const st = state(), d = st.d;
-    const A = panelA(st);
-    let svg = A.g + panelB(st) + panelC(st);
-    const [sx, sy] = A.screen, [bx, by] = A.base, ly = Math.min(sy, 150);
-    svg += `<circle cx="${sx}" cy="${sy}" r="14" fill="none" stroke="var(--marker-strong)" stroke-width="2.5"/><path class="s-link" d="M${sx + 14} ${sy} L416 ${ly}"/><circle class="s-link-dot" cx="416" cy="${ly}" r="4"/>` +
-           `<path class="s-link" d="M${bx} ${by + 2} L${bx} 310"/><circle class="s-link-dot" cx="${bx}" cy="310" r="4"/>` +
-           `<text class="s-link-t" x="410" y="${ly - 8}" text-anchor="end">${esc(T.links.screen)}</text><text class="s-link-t" x="${bx + 8}" y="305">${esc(T.links.inside)}</text>`;
-    $('pic').innerHTML = `<title id="pic-title">${esc(st.alt)}</title>${ARROW_DEFS}<g id="s-art">${svg}</g>`;
-    $('crops').innerHTML = crops(['0 0 404 296', '412 0 448 296', '0 306 478 294', '478 340 382 260']);
+    const d: SoftwareStepText = T.steps[S.s];
+    if (isCoreStep(S.s)) {
+      const st = state();
+      const A = panelA(st);
+      let svg = A.g + panelB(st) + panelC(st);
+      const [sx, sy] = A.screen, [bx, by] = A.base, ly = Math.min(sy, 150);
+      svg += `<circle cx="${sx}" cy="${sy}" r="14" fill="none" stroke="var(--marker-strong)" stroke-width="2.5"/><path class="s-link" d="M${sx + 14} ${sy} L416 ${ly}"/><circle class="s-link-dot" cx="416" cy="${ly}" r="4"/>` +
+             `<path class="s-link" d="M${bx} ${by + 2} L${bx} 310"/><circle class="s-link-dot" cx="${bx}" cy="310" r="4"/>` +
+             `<text class="s-link-t" x="410" y="${ly - 8}" text-anchor="end">${esc(T.links.screen)}</text><text class="s-link-t" x="${bx + 8}" y="305">${esc(T.links.inside)}</text>`;
+      $('pic').innerHTML = `<title id="pic-title">${esc(st.alt)}</title>${ARROW_DEFS}<g id="s-art">${svg}</g>`;
+      $('crops').innerHTML = crops(['0 0 404 296', '412 0 448 296', '0 306 478 294', '478 340 382 260']);
+    } else {
+      const extra = renderExtraSoftwareStep(S);
+      $('pic').innerHTML = `<title id="pic-title">${esc(extra.alt)}</title>${ARROW_DEFS}<g id="s-art">${extra.svg}</g>`;
+      $('crops').innerHTML = crops(extra.cropBoxes);
+    }
 
     const scene = T.scenes.find((s) => s.steps.includes(S.s))!;
-    $('ribbon').innerHTML = T.scenes.map((s) => s.steps.length
-      ? `<li><button type="button" data-go="${s.steps[0]}"${s === scene ? ' aria-current="step"' : ''}>${s.n} · ${esc(s.name)}</button></li>`
-      : `<li><span class="later">${s.n} · ${esc(s.name)} <small>(${esc(T.later)})</small></span></li>`).join('');
-    $('count').textContent = `Scene ${scene.n} · ${S.s === '2.2' ? 'step 2 of 7 (memory)' : `step ${scene.steps.indexOf(S.s) + 1} of ${scene.steps.length}`}`;
+    $('ribbon').innerHTML = T.scenes
+      .map(
+        (s) =>
+          `<li><button type="button" data-go="${s.steps[0]}"${s === scene ? ' aria-current="step"' : ''}>${s.n} · ${esc(s.name)}</button></li>`,
+      )
+      .join('');
+    $('count').textContent = `Scene ${scene.n} · step ${scene.steps.indexOf(S.s) + 1} of ${scene.steps.length}`;
     $('title').textContent = d.title;
     $('what').textContent = d.what;
     $('example').textContent = d.example ?? ''; $('example').hidden = !d.example;
     $('hook').hidden = !d.hook; $('hook').innerHTML = d.hook ? `<b>${esc(d.hook[0])}</b>${esc(d.hook[1])}` : '';
-    $('words').innerHTML = wordsHtml(d.words);
+    $('words').innerHTML = S.s.startsWith('4.') || S.s === '3.1' ? '' : wordsHtml(d.words);
 
-    let controls = '', readout = '', warn = false;
+    let controls = '', readout = '', warn = false, ok = false;
     if (d.more) controls = `<a class="btn" href="${href({ view: 'learn', page: 'install', step: '1' })}">${esc(d.more)}</a>`;
     if (S.s === '1.3') {
       controls = `<button class="btn" type="button" id="c-os" aria-pressed="${!S.os}">${esc(S.os ? T.remove.on : T.remove.off)}</button>`;
       if (!S.os) { readout = T.remove.said; warn = true; }
+    } else if (S.s === '2.1') {
+      const cur = T.process.programs[S.cpuIdx]!;
+      controls = `<button class="btn btn--pick" type="button" id="c-turn">${esc(T.process.nextBtn)}</button>`;
+      readout = T.process.readout(cur.name, cur.job);
     } else if (S.s === '2.2') {
       const m = T.memory;
       controls = `<button class="btn" type="button" id="c-tab"${S.tabs >= MAX_TABS ? ' disabled' : ''}>${esc(m.openTab)}</button>` +
@@ -278,10 +325,72 @@ export function learnSoftware(root: HTMLElement, first: SoftwareStep): View {
       else if (S.last === 'sheet') readout = S.backFrom ? m.back(listText(S.justMoved)) : m.ready;
       else if (movedIds().length) { readout = m.moved(listText(movedIds())); warn = true; }
       else readout = ramUsed() >= CAP ? m.full : m.room;
+    } else if (S.s === '2.3') {
+      controls = `<button class="btn btn--pick" type="button" id="c-save" aria-pressed="${S.fileSaved}">${esc(S.fileSaved ? T.files.resetBtn : T.files.saveBtn)}</button>`;
+      readout = S.fileSaved ? T.files.savedReadout : T.files.unsavedReadout;
+      ok = S.fileSaved;
+    } else if (S.s === '2.4') {
+      controls = T.device.buttons
+        .map((b) => `<button class="btn btn--pick" type="button" data-driver="${b.id}" aria-pressed="${S.driver === b.id}">${esc(b.label)}</button>`)
+        .join('');
+      readout = T.device.readout[S.driver];
+      warn = S.driver !== 'ok';
+      ok = S.driver === 'ok';
+    } else if (S.s === '2.5') {
+      controls = T.security.buttons
+        .map((b) => `<button class="btn btn--pick" type="button" data-sec="${b.id}" aria-pressed="${S.secTab === b.id}">${esc(b.label)}</button>`)
+        .join('');
+      readout = T.security.readout[S.secTab];
+    } else if (S.s === '2.6') {
+      controls = T.network.buttons
+        .map((b) => `<button class="btn btn--pick" type="button" data-net="${b.id}" aria-pressed="${S.netMode === b.id}">${esc(b.label)}</button>`)
+        .join('');
+      readout = T.network.readout[S.netMode];
+    } else if (S.s === '2.7') {
+      const label = S.errState === 'normal' ? T.error.freezeBtn : S.errState === 'frozen' ? T.error.closeBtn : T.error.resetBtn;
+      controls = `<button class="btn" type="button" id="c-err" aria-pressed="${S.errState === 'frozen'}">${esc(label)}</button>`;
+      readout = T.error.readout[S.errState];
+      warn = S.errState === 'frozen';
+      ok = S.errState === 'closed';
+    } else if (S.s === '3.1') {
+      controls =
+        `<div class="lr-match-grid">${T.ui.taskBtns
+          .map((b) => `<button class="btn btn--pick" type="button" data-ui-task="${b.id}" aria-pressed="${S.uiTask === b.id}">${esc(b.label)}</button>`)
+          .join('')}${T.ui.shellBtns
+          .map((b) => `<button class="btn btn--pick" type="button" data-shell="${b.id}" aria-pressed="${S.shell === b.id}">${esc(b.label)}</button>`)
+          .join('')}</div>`;
+      readout = T.ui.readout[S.uiTask];
+      $('words').innerHTML = wordsHtml(d.words);
+    } else if (S.s.startsWith('4.')) {
+      const k = S.s as '4.1' | '4.2' | '4.3' | '4.4';
+      const solved = S.utilSolved[k];
+      const info = T.utilities.steps[k];
+      controls =
+        `<div class="lr-match-grid">${T.utilities.choices
+          .map(
+            (c) =>
+              `<button class="btn btn--pick" type="button" data-util="${c.id}" data-matched="${solved && c.id === info.answer ? '1' : '0'}">${solved && c.id === info.answer ? '✓ ' : ''}${esc(c.label)}</button>`,
+          )
+          .join('')}</div>` +
+        (solved ? `<button class="btn btn--ghost" type="button" id="c-util-reset">${esc(T.utilities.resetBtn)}</button>` : '');
+      if (S.utilWrong) {
+        readout = T.utilities.wrong[S.utilWrong];
+        warn = true;
+      } else if (solved) {
+        readout = info.solved;
+        ok = true;
+      } else {
+        readout = info.unsolved;
+        warn = true;
+      }
     }
     $('controls').innerHTML = controls;
-    $('readout').textContent = readout; $('readout').dataset.warn = warn ? '1' : '0';
-    $('dots').innerHTML = ORDER.map((k) => `<button type="button" data-go="${k}"${k === S.s ? ' aria-current="step"' : ''} aria-label="Step ${k}">${k}</button>`).join('');
+    $('readout').textContent = readout;
+    $('readout').dataset.warn = warn ? '1' : '0';
+    $('readout').dataset.ok = ok ? '1' : '0';
+    const dotsEl = $('dots');
+    dotsEl.className = `lr-dots${scene.steps.length > 5 ? ' lr-dots--many' : ''}`;
+    dotsEl.innerHTML = scene.steps.map((k) => `<button type="button" data-go="${k}"${k === S.s ? ' aria-current="step"' : ''} aria-label="Step ${k}">${k}</button>`).join('');
     $<HTMLButtonElement>('back').disabled = ORDER.indexOf(S.s) === 0;
     $<HTMLButtonElement>('next').disabled = ORDER.indexOf(S.s) === ORDER.length - 1;
     if (focusTitle) $('title').focus();
@@ -290,7 +399,10 @@ export function learnSoftware(root: HTMLElement, first: SoftwareStep): View {
   const go = (k: string | undefined) => {
     const step = ORDER.find((x) => x === k);
     if (!step || step === S.s) return;
-    Object.assign(S, { s: step, os: true, last: '', justMoved: [], tabs: 3, moved: {}, sheetUsed: false });
+    Object.assign(S, {
+      s: step, os: true, last: '', justMoved: [], tabs: 3, moved: {}, sheetUsed: false,
+      fileSaved: false, errState: 'normal', utilWrong: null,
+    });
     history.replaceState(null, '', href({ view: 'learn', page: 'software', step }));
     render(true);
   };
@@ -302,7 +414,27 @@ export function learnSoftware(root: HTMLElement, first: SoftwareStep): View {
     else if (b.id === 'back') go(ORDER[i - 1]);
     else if (b.id === 'next') go(ORDER[i + 1]);
     else if (b.id === 'c-os') { S.os = !S.os; render(); $('c-os').focus(); }
-    else if (b.id === 'c-tab') { S.tabs++; S.last = 'open'; S.justMoved = rebalance(); render(); ($<HTMLButtonElement>('c-tab').disabled ? $('c-close') : $('c-tab')).focus(); }
+    else if (b.id === 'c-turn') { S.cpuIdx = (S.cpuIdx + 1) % T.process.programs.length; render(); $('c-turn').focus(); }
+    else if (b.id === 'c-save') { S.fileSaved = !S.fileSaved; render(); $('c-save').focus(); }
+    else if (b.dataset.driver) { S.driver = b.dataset.driver as DriverMode; render(); root.querySelector<HTMLButtonElement>(`[data-driver="${S.driver}"]`)?.focus(); }
+    else if (b.dataset.sec) { S.secTab = b.dataset.sec as SecurityTab; render(); root.querySelector<HTMLButtonElement>(`[data-sec="${S.secTab}"]`)?.focus(); }
+    else if (b.dataset.net) { S.netMode = b.dataset.net as NetMode; render(); root.querySelector<HTMLButtonElement>(`[data-net="${S.netMode}"]`)?.focus(); }
+    else if (b.id === 'c-err') {
+      S.errState = S.errState === 'normal' ? 'frozen' : S.errState === 'frozen' ? 'closed' : 'normal';
+      render(); $('c-err').focus();
+    } else if (b.dataset.uiTask) { S.uiTask = b.dataset.uiTask as UiTask; render(); root.querySelector<HTMLButtonElement>(`[data-ui-task="${S.uiTask}"]`)?.focus(); }
+    else if (b.dataset.shell) { S.shell = b.dataset.shell as ShellKind; render(); root.querySelector<HTMLButtonElement>(`[data-shell="${S.shell}"]`)?.focus(); }
+    else if (b.dataset.util && S.s.startsWith('4.')) {
+      const k = S.s as '4.1' | '4.2' | '4.3' | '4.4';
+      const pick = b.dataset.util as UtilityKind;
+      if (pick === T.utilities.steps[k].answer) { S.utilSolved[k] = true; S.utilWrong = null; }
+      else { S.utilWrong = pick; }
+      render();
+      root.querySelector<HTMLButtonElement>(`[data-util="${pick}"]`)?.focus();
+    } else if (b.id === 'c-util-reset' && S.s.startsWith('4.')) {
+      const k = S.s as '4.1' | '4.2' | '4.3' | '4.4';
+      S.utilSolved[k] = false; S.utilWrong = null; render();
+    } else if (b.id === 'c-tab') { S.tabs++; S.last = 'open'; S.justMoved = rebalance(); render(); ($<HTMLButtonElement>('c-tab').disabled ? $('c-close') : $('c-tab')).focus(); }
     else if (b.id === 'c-close') {
       S.tabs = 3; for (const id of Object.keys(S.moved)) if (id[0] === 't' && +id.slice(1) > 3) delete S.moved[id];
       S.last = 'close'; S.justMoved = []; render(); $('c-sheet').focus();

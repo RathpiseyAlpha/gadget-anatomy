@@ -1,12 +1,15 @@
 # Plan: Software scenes from real life (no analogies)
 
-- **Status:** `PART 1 SLICE + PART 2 (SCENES 5–7) BUILT IN THE APP` (2026-12-01): Scene 1 and the memory step of Scene 2
-  at `#/learn/software/<step>`, the install at `#/learn/install/<step>`, **Part 2 (Scenes 5, 6 and 7: Desktop vs Mobile
-  OS, four app formats + Turn off Wi-Fi, five software licences + Jump past trial / Show source code, and the 10-kind
-  interactive application checklist) at `#/learn/software-types/<step>`** (retiring `src/three/software-boards.ts` and
-  redirecting `#/lab/sw-apps`), and the home page organised by topic (SPEC 15, decisions 21 and 22). Remaining Part 1
-  steps (Scene 2 steps 1, 3–7, Scene 3, Scene 4) not built yet. The trial pages in `design/` are kept as the record of
-  the review rounds (section 6).
+- **Status:** `COMPLETE — ALL 7 SCENES BUILT IN THE APP` (2026-12-01, branch `feat/software-2d-scenes-part1`):
+  - **Part 1 (`#/learn/software/<step>`, 15 steps):** Scene 1 (`1.1–1.3`), all 7 OS jobs of Scene 2 (`2.1–2.7`), Scene 3
+    GUI vs CLI (`3.1`), and all 4 utility software challenges of Scene 4 (`4.1–4.4`), plus the 12-step OS install at
+    `#/learn/install/<step>`.
+  - **Part 2 (`#/learn/software-types/<step>`, 5 steps):** Scene 5 (`5.1–5.2`: Desktop vs Mobile OS & 4 app formats with
+    Turn off Wi-Fi), Scene 6 (`6.1`: all 5 licences with Jump past trial & Show source code), and Scene 7 (`7.1–7.2`: all
+    10 kinds of application software interactive checklist), retiring `src/three/software-boards.ts` and redirecting
+    `#/lab/sw-apps`.
+  - All sources verified and recorded in `design/SOURCES.md`; home page organised by topic (SPEC 15, decisions 21–24).
+    The trial pages in `design/` are kept as the record of the review rounds (section 6).
 - **Topic:** Software: how software runs a computer, and the kinds, formats, licences and jobs of applications. General
   use: no course name or week number appears in the app.
 - **Target project:** `gadget-anatomy`, replacing the boards behind `#/lab/sw-os` and `#/lab/sw-apps`.

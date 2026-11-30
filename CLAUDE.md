@@ -13,8 +13,8 @@ plans (`design/realistic-3d-labs-and-nav-plan.md`, `design/software-illustration
 
 Software lessons and the home page's topics (SPEC 15, decisions 21 and 22): words in `src/content/learn.ts`,
 `src/content/learn-types.ts` and `src/content/topics.ts`, 2D drawing in `src/ui/learn-kit.ts`, `learn-software.ts`,
-`learn-software-types.ts`, `learn-install.ts` (SVG classes start with `s-`, page classes with `lr-`), routes
-`#/learn/<page>/<step>` and `#/t/<topic>`.
+`learn-software-more.ts`, `learn-software-types.ts`, `learn-install.ts` (SVG classes start with `s-`, page classes with
+`lr-`), routes `#/learn/<page>/<step>` and `#/t/<topic>`.
 
 Code: `src/content/` (typed data: roles, parts, devices, photos; wording is changed there only), `src/three/models.ts`
 (every 3D model, built in code in millimetres), `src/three/stage.ts` (the viewer: fit, turn, labels, picking, take

@@ -9,11 +9,29 @@
 export type Words = [term: string, meaning: string][];
 
 /* ---------------------------------------------------------------- How software runs a computer */
-export type SoftwareStep = '1.1' | '1.2' | '1.3' | '2.2';
-export const SOFTWARE_ORDER: SoftwareStep[] = ['1.1', '1.2', '1.3', '2.2'];
+export type SoftwareStep =
+  | '1.1' | '1.2' | '1.3'
+  | '2.1' | '2.2' | '2.3' | '2.4' | '2.5' | '2.6' | '2.7'
+  | '3.1'
+  | '4.1' | '4.2' | '4.3' | '4.4';
+
+export const SOFTWARE_ORDER: SoftwareStep[] = [
+  '1.1', '1.2', '1.3',
+  '2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7',
+  '3.1',
+  '4.1', '4.2', '4.3', '4.4',
+];
+
+export type DriverMode = 'none' | 'ok' | 'wrong';
+export type SecurityTab = 'lock' | 'encrypt' | 'perm';
+export type NetMode = 'both' | 'web' | 'mail';
+export type ErrorState = 'normal' | 'frozen' | 'closed';
+export type UiTask = '1' | '30';
+export type ShellKind = 'bash' | 'ps';
+export type UtilityKind = 'protect' | 'clean' | 'backup' | 'watch';
 
 export interface SoftwareStepText {
-  place: 'shop' | 'home';
+  place: 'shop' | 'home' | 'split';
   night?: boolean;
   where: string;
   title: string;
@@ -29,12 +47,11 @@ export const SOFTWARE = {
   title: 'How software runs a computer',
   scenes: [
     { n: 1, name: 'No operating system', steps: ['1.1', '1.2', '1.3'] as SoftwareStep[] },
-    { n: 2, name: 'Four apps open', steps: ['2.2'] as SoftwareStep[] },
-    { n: 3, name: '1 folder or 30', steps: [] as SoftwareStep[] },
-    { n: 4, name: 'Four problems', steps: [] as SoftwareStep[] },
+    { n: 2, name: 'Four apps open', steps: ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7'] as SoftwareStep[] },
+    { n: 3, name: '1 folder or 30', steps: ['3.1'] as SoftwareStep[] },
+    { n: 4, name: 'Four problems', steps: ['4.1', '4.2', '4.3', '4.4'] as SoftwareStep[] },
   ],
-  later: 'coming later',
-  links: { screen: 'its screen', inside: 'inside it' },
+  links: { screen: 'its screen', inside: 'inside it', compare: 'both ways', phone: "Vannak's screen" },
   panels: { screen: "On Dara's screen", inside: "Inside Dara's laptop", insideHint: 'seen from above, bottom cover off, simplified' },
   parts: {
     cpu: 'CPU · Process', ram: 'RAM · Memory', ssd: 'SSD · Storage', chip: 'Firmware chip · Storage',
@@ -46,7 +63,7 @@ export const SOFTWARE = {
     installer: { title: 'Installing the operating system', items: ['Copying files', 'Setting up the system', 'Finishing'], hint: 'Do not turn off the laptop.' },
     report: 'Lab report', results: 'Results', browser: 'Science sources', music: 'Music', slides: 'Biology slides', sheet: 'Results',
   },
-  names: { dara: 'Dara', tech: 'Technician' },
+  names: { dara: 'Dara', tech: 'Technician', sibling: 'Younger sibling', vannak: 'Vannak', admin: 'School IT admin' },
   flows: { starts: 'starts first', looks: 'looks for an OS', copies: 'copies the OS', loads: 'loads', runs: 'runs', moves: 'moves out' },
   ram13: [['Operating system', 7], ['Word processor', 4], ['Spreadsheet', 3]] as [string, number][],
   ssd: {
@@ -75,6 +92,143 @@ export const SOFTWARE = {
     pf: { sheet: 'spreadsheet (part)', slides: 'slides (part)', tabs: (n: number) => n === 1 ? '1 older tab (part)' : `${n} older tabs (parts)` },
     rows: { all: 'Operating system and apps', page: 'Page file', empty: 'empty' },
   },
+  process: {
+    nextBtn: 'Switch CPU turn',
+    programs: [
+      { id: 'os', name: 'Operating system', job: 'checks keyboard, battery & schedules the next turn' },
+      { id: 'music', name: 'Music player', job: 'decodes the next slice of audio so playback stays smooth' },
+      { id: 'slides', name: 'Slides app', job: 'draws the heading Dara just typed onto the slide' },
+      { id: 'browser', name: 'Browser', job: 'loads a science diagram in the background tab' },
+      { id: 'sheet', name: 'Spreadsheet', job: 'recalculates averages in the open data table' },
+    ],
+    panelHint: 'one CPU core shown for clarity; real CPUs have several, each taking turns the same way',
+    readout: (name: string, job: string) => `Running on this core now: ${name} (${job}). Because the OS switches rapidly, the music keeps playing while Dara edits slides.`,
+  },
+  files: {
+    saveBtn: 'Press Save',
+    resetBtn: 'Edit slide again',
+    path: 'Users/Dara/School/Biology_Slides.pptx',
+    owner: 'Owner: Dara',
+    unsavedReadout: 'Changes to Biology_Slides.pptx exist only in RAM right now. Press Save to ask the OS to write the file to the SSD.',
+    savedReadout: 'Saved: the OS wrote Biology_Slides.pptx into Users/Dara/School/ on the SSD and recorded Dara’s account as its owner.',
+    panelHint: 'the OS turns Save into exact writes on the SSD and tracks folder paths and ownership',
+  },
+  device: {
+    buttons: [
+      { id: 'none' as DriverMode, label: 'No driver' },
+      { id: 'ok' as DriverMode, label: 'Driver installed' },
+      { id: 'wrong' as DriverMode, label: 'Wrong driver' },
+    ],
+    readout: {
+      none: 'No driver: Windows lists "Driver unavailable". The print job waits in the queue and nothing prints because the OS does not know this printer’s commands.',
+      ok: 'Driver installed: the printer driver turns the slides app’s print request into commands this printer model understands. The handout prints cleanly. (Often the OS installs the driver itself or uses a built-in general driver.)',
+      wrong: 'Wrong driver: the driver sends commands meant for a different printer model, so the printer outputs pages of strange symbols.',
+    },
+    panelHint: 'a device driver translates app requests into commands a specific hardware model understands',
+  },
+  security: {
+    buttons: [
+      { id: 'lock' as SecurityTab, label: 'Lock & accounts' },
+      { id: 'encrypt' as SecurityTab, label: 'SSD encryption' },
+      { id: 'perm' as SecurityTab, label: 'Phone permissions' },
+    ],
+    readout: {
+      lock: 'Dara’s younger sibling opens the laptop: the lock screen asks for a PIN or fingerprint. Signed in to the sibling’s own account, Dara’s School folder will not open.',
+      encrypt: 'The SSD is encrypted (Device encryption or BitLocker on Windows, depending on edition; FileVault on macOS). A thief who moves the SSD into another computer cannot read the files.',
+      perm: 'On Vannak’s phone, a new app asks "Allow access to your photos?" and Vannak chooses Don’t allow. Phones ask per app; most Windows desktop programs can read your folders without asking.',
+    },
+    panelHint: 'separate accounts, disk encryption and per-app permissions protect files in different ways',
+  },
+  network: {
+    buttons: [
+      { id: 'both' as NetMode, label: 'Browser + Email' },
+      { id: 'web' as NetMode, label: 'Browser only' },
+      { id: 'mail' as NetMode, label: 'Email only' },
+    ],
+    readout: {
+      both: 'Both the browser and the email app hand their data to the OS. The OS runs the Wi-Fi chip and network protocols so both apps share one connection without building their own.',
+      web: 'Browser sends a page request through the OS network protocols to the Wi-Fi chip—the browser never talks to the radio hardware directly.',
+      mail: 'Email app sends a message to Dara’s teammates through the same OS network protocols and Wi-Fi chip.',
+    },
+    panelHint: 'apps hand data to the OS network stack; the OS runs protocols and the Wi-Fi chip',
+  },
+  error: {
+    freezeBtn: 'Freeze spreadsheet',
+    closeBtn: 'Close the program',
+    resetBtn: 'Open spreadsheet again',
+    readout: {
+      normal: 'All four apps run in separate areas of RAM. Click "Freeze spreadsheet" to see what happens when one program stops responding.',
+      frozen: 'Spreadsheet stopped responding! The OS offers "Close the program, or wait". Music keeps playing and slides stay open because each program has its own area of memory.',
+      closed: 'The OS ended only the frozen spreadsheet and reclaimed its RAM. The operating system, music player and slides app never crashed.',
+    },
+    panelHint: 'memory isolation keeps one failed app from taking down the OS or other open apps',
+  },
+  ui: {
+    taskBtns: [
+      { id: '1' as UiTask, label: 'Task: 1 folder' },
+      { id: '30' as UiTask, label: 'Task: 30 folders' },
+    ],
+    shellBtns: [
+      { id: 'bash' as ShellKind, label: 'bash (Linux / macOS)' },
+      { id: 'ps' as ShellKind, label: 'PowerShell (Windows)' },
+    ],
+    cmd: {
+      bash1: 'mkdir Biology_Project && ls',
+      bash30: 'mkdir Student_{01..30} && ls',
+      ps1: 'mkdir Biology_Project; dir',
+      ps30: '1..30 | ForEach-Object { mkdir ("Student_{0:D2}" -f $_) }; dir',
+    },
+    readout: {
+      '1': 'For 1 folder, the GUI (right-click → New folder → type Biology_Project) is visual and easy to learn without memorising a command. The CLI still works, once you know the command.',
+      '30': 'For 30 student folders on the school file server, the GUI repeats the same clicks 30 times. In a CLI terminal, one tested line creates Student_01 to Student_30 at once.',
+    },
+    panelHint: '8th OS job: visual (GUI) or typed commands (CLI)',
+  },
+  utilities: {
+    choices: [
+      { id: 'protect' as UtilityKind, label: 'Antivirus' },
+      { id: 'clean' as UtilityKind, label: 'Cleanup & uninstall' },
+      { id: 'backup' as UtilityKind, label: 'Backup' },
+      { id: 'watch' as UtilityKind, label: 'System monitor' },
+    ],
+    resetBtn: 'Trigger alert again',
+    wrong: {
+      protect: 'Antivirus scans and quarantines harmful files—it does not solve this problem.',
+      clean: 'Disk cleanup and the uninstaller free up storage space—they do not fix this problem.',
+      backup: 'Backup restores copies saved earlier on another drive—it does not fix this alert.',
+      watch: 'System monitor inspects CPU/RAM usage and ends runaway apps—it does not fix this alert.',
+    },
+    steps: {
+      '4.1': {
+        answer: 'protect' as UtilityKind,
+        alert: 'Chat file: Slides_Template.pdf (really .pdf.exe)',
+        unsolved: 'A hacked classmate’s account sent Slides_Template.pdf.exe. Windows hides known extensions, so Dara sees Slides_Template.pdf. Pick the utility that protects the laptop.',
+        solved: 'Fixed: Antivirus scanned the file, found harmful code and quarantined it where it cannot run. Also in this group: Firewall (blocks unwanted network connections) and Password manager (one strong password per site).',
+        extras: ['Antivirus: scans & quarantines harmful files', 'Firewall: blocks unwanted network connections', 'Password manager: one strong password per site'],
+      },
+      '4.2': {
+        answer: 'clean' as UtilityKind,
+        alert: 'Warning: Storage almost full',
+        unsolved: 'Dara sees "Storage almost full" while exporting slides. Pick the utility that frees space safely.',
+        solved: 'Fixed: Disk cleanup deleted temporary files and the uninstaller removed an unused game. Note: defragmentation rearranges files on a hard disk; an SSD does not need it.',
+        extras: ['Disk cleanup: removes temporary files', 'Uninstaller: removes apps you no longer use', 'Defragmentation: hard disks only (SSDs do not need it)'],
+      },
+      '4.3': {
+        answer: 'backup' as UtilityKind,
+        alert: 'Biology_Slides.pptx deleted (Recycle Bin empty)',
+        unsolved: 'Dara deleted Biology_Slides.pptx by mistake and emptied the Recycle Bin. Pick the utility that brings the file back.',
+        solved: 'Fixed: Backup restored last week’s saved copy from the external USB drive back onto Dara’s SSD. A backup helps only if it was made before the problem.',
+        extras: ['External USB drive: keeps copies separate from the laptop', 'Rule: a backup helps only if made before loss', 'Cloud backup works the same way over the internet'],
+      },
+      '4.4': {
+        answer: 'watch' as UtilityKind,
+        alert: 'Laptop slow · cooling fan running loud',
+        unsolved: 'Dara’s laptop turns sluggish and the fan spins loudly. Pick the utility that shows what is using the CPU and ends it.',
+        solved: 'Fixed: System monitor (Task Manager on Windows, Activity Monitor on macOS) ended the runaway app. System info lists hardware/OS; official OS updates handle drivers. Separate registry cleaners are unsupported by Microsoft and unnecessary.',
+        extras: ['System monitor: Task Manager / Activity Monitor', 'System info & OS updates: hardware specs & safe drivers', 'Avoid registry cleaners (unsupported by Microsoft)'],
+      },
+    },
+  },
   steps: {
     '1.1': {
       place: 'shop', where: 'Computer shop · Saturday', title: 'A laptop with no operating system',
@@ -100,6 +254,14 @@ export const SOFTWARE = {
               ['Application software (app)', 'does a job for the user.']],
       alt: 'Dara types at a desk at home. The screen shows a word processor and a spreadsheet. Inside, the SSD holds the operating system and both apps; they are loaded into RAM and run by the CPU.',
     },
+    '2.1': {
+      place: 'home', night: true, where: 'At home · Sunday, 9:00 PM', title: 'Process management: sharing the CPU',
+      what: 'Each CPU core runs one program at a time and switches between them rapidly. The OS decides which program goes next, starts programs and ends them.',
+      example: 'Example: Spotify, Chrome, PowerPoint and Excel open at once.',
+      words: [['Process', 'a running program loaded into memory.'],
+              ['Scheduling', 'the OS choosing which program gets the CPU next.']],
+      alt: 'Dara works at night with four apps open. Inside, a single CPU core takes rapid turns running the OS, music player, slides app, browser and spreadsheet.',
+    },
     '2.2': {
       place: 'home', night: true, where: 'At home · Sunday, 9:00 PM', title: 'Memory management: sharing RAM',
       what: 'Every open program needs space in RAM, the fast memory the CPU works from. The OS gives each program its space and takes it back when the program closes.',
@@ -108,8 +270,77 @@ export const SOFTWARE = {
               ['Virtual memory', 'space on the SSD used as extra memory when RAM is full. On Windows it is the page file, a hidden file: C:\\pagefile.sys.']],
       alt: 'Dara works at night with four apps open. Inside, a list shows what RAM holds; when it is full, the OS moves parts of memory to the page file on the SSD.',
     },
+    '2.3': {
+      place: 'home', night: true, where: 'At home · Sunday, 9:10 PM', title: 'File management: saving to folders',
+      what: 'When Dara presses Save, the slides app asks the OS to write the file. The OS places it in folders on the SSD and records who owns it.',
+      words: [['File system', 'how the OS organises files into folders on a drive and tracks who owns each file.'],
+              ['Path', 'the folder route to a file, such as Users/Dara/School/Biology_Slides.pptx.']],
+      alt: 'Dara saves Biology_Slides.pptx at her desk. Inside, the OS writes the file from RAM into the Users/Dara/School folder on the SSD and stamps Dara as owner.',
+    },
+    '2.4': {
+      place: 'home', night: true, where: 'At home · Sunday, 9:15 PM', title: 'Device management: printer drivers',
+      what: 'Dara plugs in a USB printer to print handouts. The OS uses a device driver to translate the app’s print request into commands this printer understands.',
+      words: [['Device driver', 'system software that lets the OS control a specific piece of hardware.'],
+              ['Print queue', 'the waiting list of documents ready to be sent to a printer.']],
+      alt: 'Dara connects a USB printer to her laptop. Toggling between No driver, Driver installed and Wrong driver shows queued errors, a clean handout or garbled symbols.',
+    },
+    '2.5': {
+      place: 'home', night: true, where: 'At home · Sunday, 9:20 PM', title: 'Security and access control',
+      what: 'The OS checks who is using the device, keeps each account’s folders private, encrypts the SSD and—on phones—asks before an app reads personal data.',
+      words: [['Access control', 'checking who signed in before opening accounts or folders.'],
+              ['Encryption', 'scrambling stored files so they cannot be read without the key.']],
+      alt: 'Dara’s younger sibling hits the laptop lock screen; an encrypted SSD shows scrambled bytes; Vannak’s phone asks for photo permission and Vannak selects Don’t allow.',
+    },
+    '2.6': {
+      place: 'home', night: true, where: 'At home · Sunday, 9:25 PM', title: 'Networking: sharing one Wi-Fi chip',
+      what: 'The OS operates the Wi-Fi chip and runs the network protocols, so the browser and email app share one connection without building their own networking code.',
+      words: [['Network protocol', 'agreed rules for addressing, splitting and sending data across a network.'],
+              ['Wi-Fi chip', 'radio hardware on the main board operated by the OS and its driver.']],
+      alt: 'Dara uses a browser and an email app together. Inside, both apps send requests through the OS network protocols to the single Wi-Fi chip on the main board.',
+    },
+    '2.7': {
+      place: 'home', night: true, where: 'At home · Sunday, 9:30 PM', title: 'Error handling: one app stops responding',
+      what: 'The spreadsheet freezes, but the music keeps playing and the slides stay open. Because each program has its own area of RAM, the OS can close the failed app alone.',
+      words: [['Fault isolation', 'keeping each program in its own area of memory so one failure does not crash the OS.'],
+              ['Not responding', 'a program has stopped answering the OS’s checks.']],
+      alt: 'The spreadsheet freezes on Dara’s screen with a Close or Wait dialog. Inside RAM, the music player and slides app keep running in separate memory spaces.',
+    },
+    '3.1': {
+      place: 'split', night: false, where: 'Home (GUI) & school server room (CLI)', title: '1 folder or 30: GUI and CLI',
+      what: 'The user interface is the eighth job of the OS: a graphical interface (GUI) with windows and clicks, or a command-line interface (CLI) where commands are typed in a terminal.',
+      words: [['GUI', 'graphical user interface: windows, icons, menus and a pointer—visual and easy to learn.'],
+              ['CLI', 'command-line interface: typing text commands in a terminal—fast for repeating tasks.']],
+      alt: 'Left: Dara creates one folder using a graphical window. Right: the school IT admin types one terminal command to create thirty student folders Student_01 to Student_30.',
+    },
+    '4.1': {
+      place: 'home', night: true, where: 'At home · Utility 1 of 4: Protect', title: 'A harmful file in the group chat',
+      what: 'Utilities are system software that help look after the computer. A classmate’s hacked account sends Slides_Template.pdf.exe—pick the utility that stops it.',
+      words: [['Utility software', 'system software that protects, cleans, backs up or monitors a computer.'],
+              ['Quarantine', 'moving a harmful file into a locked area where it cannot run.']],
+      alt: 'A disguised Slides_Template.pdf.exe file arrives in Dara’s group chat. Choosing Antivirus scans and quarantines it safely; Firewall and Password manager are shown alongside.',
+    },
+    '4.2': {
+      place: 'home', night: true, where: 'At home · Utility 2 of 4: Clean & speed up', title: 'Storage almost full',
+      what: 'Dara’s laptop warns that storage is almost full right before exporting slides. Pick the utility that frees space safely.',
+      words: [['Disk cleanup', 'removes temporary files and caches that programs no longer need.'],
+              ['Defragmentation', 'rearranges split files on a spinning hard disk; an SSD does not need it.']],
+      alt: 'Dara’s screen warns Storage almost full. Choosing Disk cleanup and uninstaller clears temporary files and removes an unused game to free SSD space.',
+    },
+    '4.3': {
+      place: 'home', night: true, where: 'At home · Utility 3 of 4: Keep copies', title: 'Deleted slides and empty Recycle Bin',
+      what: 'Dara accidentally deleted Biology_Slides.pptx and emptied the Recycle Bin. Pick the utility that recovers the presentation.',
+      words: [['Backup', 'a spare copy of files kept on another drive or online before trouble happens.']],
+      alt: 'Dara’s Recycle Bin is empty and Biology_Slides.pptx is missing. Choosing Backup copies last week’s saved file back from the external USB drive onto the SSD.',
+    },
+    '4.4': {
+      place: 'home', night: true, where: 'At home · Utility 4 of 4: Watch & update', title: 'Slow laptop and loud cooling fan',
+      what: 'The laptop suddenly slows down and its cooling fan spins loudly. Pick the utility that shows which program is using the CPU and ends it.',
+      words: [['System monitor', 'shows live CPU and RAM use per program (Task Manager / Activity Monitor).'],
+              ['Driver updates', 'get them from the OS update tool or maker’s site—skip third-party cleaners.']],
+      alt: 'Dara’s laptop fan spins loudly. Choosing System monitor identifies a runaway program using most of the CPU and ends it; system info and official update notes sit below.',
+    },
   } satisfies Record<SoftwareStep, SoftwareStepText>,
-  note: 'Product names are examples only. Not affiliated with Microsoft, Google or Spotify.',
+  note: 'Product names are examples only. Not affiliated with Microsoft, Apple, Google or Spotify.',
 };
 
 /* ---------------------------------------------------------------- Install an operating system */

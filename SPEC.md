@@ -496,11 +496,12 @@ predictable routes, and explicit back navigation. Plan: `design/realistic-3d-lab
     keys, feeding printer paper, sweeping scanner carriage, desk power-strip rocker switch (replacing the lever),
     wall-mounted fibre ONT SC plug with LOS LED (replacing the knife-switch), seeking/parking HDD arm, sliding optical
     tray, dipping smart card, and sliding RAID/datacentre bays.
-  - **Relationship to Decision 21 (`#/learn/software-types/<step>`):** Decision 21 governs all software screens,
-    dialogs, licences and application-type scenarios. Part 2 (**Scenes 5–7**: Desktop vs Mobile OS & 4 app formats with
-    live Wi-Fi toggle, all 5 software licences with trial-expiry & source-code toggles, and the 10-kind interactive
-    application checklist) is now built in 2D at `#/learn/software-types/<step>`, replacing `#/lab/sw-apps` (kept as a
-    redirect) and retiring `src/three/software-boards.ts`.
+  - **Relationship to Decision 21 (`#/learn/software/<step>` & `#/learn/software-types/<step>`):** Decision 21 governs
+    all software screens, dialogs, licences and application-type scenarios. **All seven 2D scenes are now built:** Part 1
+    (`#/learn/software/<step>`, 15 steps covering Scene 1, all 7 OS jobs of Scene 2, Scene 3 GUI vs CLI, and Scene 4
+    Utility software) and Part 2 (`#/learn/software-types/<step>`, 5 steps covering Scene 5 Desktop vs Mobile OS & 4 app
+    formats, Scene 6 all 5 licences, and Scene 7 the 10-kind application checklist), replacing `#/lab/sw-os` and
+    `#/lab/sw-apps` (both kept as redirects) and retiring `src/three/software-boards.ts`.
   - **One-screen fit (Decision 10) & zero analogies:** Every 3D lab, cloud lab, and 2D learn page (`#/cloud/services`,
     `#/cloud/deployment`, `#/lab/io-station`, `#/lab/io-display`, `#/lab/storage-drives`, `#/lab/storage-enterprise`,
     `#/learn/software/<step>`, `#/learn/software-types/<step>`, `#/learn/install/<step>`) must fit `1280 × 720`,

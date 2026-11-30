@@ -4,7 +4,7 @@ import { DEVICES } from './devices.ts';
 import { ALL_PARTS, PARTS } from './parts.ts';
 import { PHOTOS } from './photos.ts';
 import { ROLES } from './roles.ts';
-import { INSTALL, INSTALL_STEPS, SOFTWARE } from './learn.ts';
+import { INSTALL, INSTALL_STEPS, SOFTWARE, SOFTWARE_ORDER } from './learn.ts';
 import { SOFTWARE_TYPES, SOFTWARE_TYPES_ORDER } from './learn-types.ts';
 import { HOME, TOPICS, cardMeta, topicOf } from './topics.ts';
 import { JOURNEYS } from './journeys.ts';
@@ -62,9 +62,23 @@ describe('content', () => {
     expect(text).not.toMatch(/\bWeek \d|\bLecture \d|\bICT\b/);
   });
 
-  it('no analogies anywhere in lessons, cloud or labs (no manager, bridge, brain, x-ray, kitchen, chef, cow, meal kit, filing cabinet)', () => {
+  it('no analogies anywhere in lessons, cloud or labs (no OS-as-manager, bridge, brain, x-ray, kitchen, chef, cow, meal kit, filing cabinet)', () => {
     const text = JSON.stringify([SOFTWARE, SOFTWARE_TYPES, INSTALL, TOPICS, HOME, CLOUD, LABS]).toLowerCase();
-    expect(text).not.toMatch(/\bmanager\b|\bbridge\b|\bbrain\b|x-ray|\bkitchen\b|\bchef\b|\bcow\b|meal kit|filing cabinet|\bmilk\b/);
+    expect(text).not.toMatch(/(?<!task |password )\bmanager\b|\bbridge\b|\bbrain\b|x-ray|\bkitchen\b|\bchef\b|\bcow\b|meal kit|filing cabinet|\bmilk\b/);
+  });
+
+  it('software Part 1 covers all four scenes and all 15 steps with no placeholders', () => {
+    expect(SOFTWARE_ORDER).toEqual([
+      '1.1', '1.2', '1.3',
+      '2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7',
+      '3.1',
+      '4.1', '4.2', '4.3', '4.4',
+    ]);
+    expect(SOFTWARE.scenes.flatMap((s) => s.steps)).toEqual(SOFTWARE_ORDER);
+    for (const k of SOFTWARE_ORDER) {
+      expect(SOFTWARE.steps[k].title.length, k).toBeGreaterThan(0);
+      expect(SOFTWARE.steps[k].what.length, k).toBeLessThan(240);
+    }
   });
 
   it('software licences include all five models (VLC in Open source, SQLite in Public domain) and checklist covers all ten kinds of application', () => {
@@ -121,7 +135,7 @@ describe('addresses', () => {
       { view: 'shelf' }, { view: 'device', device: 'iphone', part: 'phone-battery', photo: false },
       { view: 'device', device: 'laptop', part: null, photo: true }, { view: 'device', device: 'legion', part: 'legionstorage-nand', photo: false, in: 'legionstorage' }, { view: 'compare', part: 'phone-board' },
       { view: 'closeup', part: 'pc-ram' }, { view: 'show', device: 'pc', part: 'pc-cpu' }, { view: 'journey', journey: 'open-a-website', step: 5 }, { view: 'credits' },
-      { view: 'learn', page: 'software', step: '2.2' }, { view: 'learn', page: 'software-types', step: '6.1' }, { view: 'learn', page: 'install', step: '7' }, { view: 'shelf', topic: 'networks' },
+      { view: 'learn', page: 'software', step: '2.2' }, { view: 'learn', page: 'software', step: '3.1' }, { view: 'learn', page: 'software', step: '4.4' }, { view: 'learn', page: 'software-types', step: '6.1' }, { view: 'learn', page: 'install', step: '7' }, { view: 'shelf', topic: 'networks' },
       { view: 'shelf', section: 'devices' }, { view: 'device', device: 'laptop', part: 'lap-cpu', photo: false, from: 'j:open-a-website:1' },
       { view: 'closeup', part: 'pc-ram', from: 'd:pc:pc-ram' },
     ] as const;

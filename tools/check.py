@@ -335,6 +335,10 @@ try:
     p.js("document.getElementById('c-os').click();")
     c = p.js("return {readout: document.getElementById('readout').textContent, alt: document.getElementById('pic-title').textContent, pressed: document.getElementById('c-os').getAttribute('aria-pressed'), focus: document.activeElement.id}")
     check("Remove the OS shows the firmware message again and says why the apps cannot start", c["readout"].startswith("No OS: the firmware finds nothing to start") and "operating system is removed" in c["alt"] and c["pressed"] == "true" and c["focus"] == "c-os", json.dumps(c)[:240])
+    p.js("document.querySelector('.lr-ribbon [data-go=\"2.1\"]').click();")
+    p.js("document.getElementById('c-turn').click();")
+    s21 = p.js("return {hash: location.hash, readout: document.getElementById('readout').textContent}")
+    check("2.1: Switch CPU turn moves the core to the next open app", s21["hash"] == "#/learn/software/2.1" and "Slides app" in s21["readout"], json.dumps(s21)[:200])
     p.js("document.querySelector('.lr-dots [data-go=\"2.2\"]').click();")
     p.js("document.getElementById('c-tab').click();")
     d = p.js("return {readout: document.getElementById('readout').textContent, chips: [...document.querySelectorAll('.s-chip')].length, pct: document.getElementById('ram-pct').textContent}")
@@ -342,6 +346,41 @@ try:
     p.js("document.getElementById('c-sheet').click();")
     e = p.js("return document.getElementById('readout').textContent")
     check("Use spreadsheet reads it back from the SSD and moves part of the slides out", e.startswith("The OS read the spreadsheet back") and "the slides" in e, e)
+
+    # Remaining Scene 2 OS jobs (2.3-2.7), Scene 3 (GUI vs CLI), and Scene 4 (Utility software)
+    p.js("document.querySelector('.lr-dots [data-go=\"2.3\"]').click(); document.getElementById('c-save').click();")
+    s23 = p.js("return {ok: document.getElementById('readout').dataset.ok, text: document.getElementById('readout').textContent}")
+    p.js("document.querySelector('.lr-dots [data-go=\"2.4\"]').click();")
+    s24_none = p.js("return document.getElementById('readout').textContent")
+    p.js("document.querySelector('[data-driver=\"ok\"]').click();")
+    s24_ok = p.js("return document.getElementById('readout').textContent")
+    p.js("document.querySelector('[data-driver=\"wrong\"]').click();")
+    s24_bad = p.js("return document.getElementById('readout').textContent")
+    check("2.3 & 2.4: Save writes Biology_Slides.pptx owned by Dara; printer driver states show unavailable, clean print, and garbled symbols",
+          s23["ok"] == "1" and "Users/Dara/School/" in s23["text"] and "Driver unavailable" in s24_none and "handout prints cleanly" in s24_ok and "strange symbols" in s24_bad, json.dumps([s23, s24_none[:60], s24_ok[:60], s24_bad[:60]]))
+
+    p.js("document.querySelector('.lr-dots [data-go=\"2.5\"]').click(); document.querySelector('[data-sec=\"perm\"]').click();")
+    s25 = p.js("return document.getElementById('readout').textContent")
+    p.js("document.querySelector('.lr-dots [data-go=\"2.7\"]').click(); document.getElementById('c-err').click();")
+    s27_f = p.js("return {warn: document.getElementById('readout').dataset.warn, text: document.getElementById('readout').textContent}")
+    p.js("document.getElementById('c-err').click();")
+    s27_c = p.js("return document.getElementById('readout').dataset.ok")
+    check("2.5 & 2.7: phone permission prompt explained; freezing spreadsheet isolates the crash while music and slides stay running",
+          "Don’t allow" in s25 and s27_f["warn"] == "1" and "Music keeps playing" in s27_f["text"] and s27_c == "1", json.dumps([s25[:80], s27_f, s27_c]))
+
+    p.js("document.querySelector('.lr-ribbon [data-go=\"3.1\"]').click(); document.querySelector('[data-ui-task=\"30\"]').click(); document.querySelector('[data-shell=\"ps\"]').click();")
+    s31 = p.js("return {hash: location.hash, readout: document.getElementById('readout').textContent, svg: document.getElementById('pic').textContent}")
+    check("3.1: 1 folder vs 30 folders toggles GUI/CLI comparison and displays tested PowerShell command",
+          s31["hash"] == "#/learn/software/3.1" and "Student_01 to Student_30" in s31["readout"] and "ForEach-Object" in s31["svg"], json.dumps([s31["hash"], s31["readout"][:100]]))
+
+    p.js("document.querySelector('.lr-ribbon [data-go=\"4.1\"]').click(); document.querySelector('[data-util=\"clean\"]').click();")
+    s41_bad = p.js("return {warn: document.getElementById('readout').dataset.warn, text: document.getElementById('readout').textContent}")
+    p.js("document.querySelector('[data-util=\"protect\"]').click();")
+    s41_ok = p.js("return {ok: document.getElementById('readout').dataset.ok, text: document.getElementById('readout').textContent}")
+    p.js("document.querySelector('.lr-dots [data-go=\"4.4\"]').click(); document.querySelector('[data-util=\"watch\"]').click();")
+    s44_ok = p.js("return {ok: document.getElementById('readout').dataset.ok, text: document.getElementById('readout').textContent}")
+    check("4.1-4.4: utility challenge explains wrong picks, quarantines .pdf.exe with Antivirus, and fixes runaway CPU with System monitor",
+          s41_bad["warn"] == "1" and "do not fix" in s41_bad["text"] and s41_ok["ok"] == "1" and "quarantined" in s41_ok["text"] and s44_ok["ok"] == "1" and "Microsoft" in s44_ok["text"], json.dumps([s41_bad, s41_ok, s44_ok])[:260])
 
     p.goto(URL + "#/learn/install/1", wait=2.0)
     wait(p, "return !!document.querySelector('.lr-card #title')")
@@ -550,7 +589,7 @@ for w, h in ((1280, 720), (1366, 768), (1920, 1080)):
     p = page(w, h)
     try:
         bad = []
-        for frag in ("", "#/t/networks", "#/t/input-output", "#/learn/software/1.3", "#/learn/software/2.2", "#/learn/software-types/5.1", "#/learn/software-types/5.2", "#/learn/software-types/6.1", "#/learn/software-types/7.1", "#/learn/software-types/7.2", "#/learn/install/1", "#/learn/install/4", "#/learn/install/8", "#/learn/install/12", "#/j/open-a-website/5", "#/j/save-a-photo/7", "#/j/tap-to-pay/6", "#/j/borrow-a-book/4", "#/j/packet-trip/8", "#/n/home?l=cables,radio,addresses,packets", "#/n/campuses?l=cables,packets", "#/networks", "#/cloud/services", "#/cloud/deployment", "#/lab/io-station", "#/lab/io-display", "#/lab/storage-drives", "#/lab/storage-enterprise", "#/d/iphone/phone-board", "#/d/galaxy/phone-battery", "#/d/laptop/lap-fan", "#/d/pc/pc-ram", "#/d/router/rt-board", "#/d/legion/legionboard", "#/d/legion/legioncpu?in=legionboard", "#/d/legion/legiondisplay-panel?in=legiondisplay", "#/d/legion/legionstorage-nand?in=legionstorage", "#/d/iphone/iphonechip-motion?in=iphone-inside", "#/d/iphone/iphonechip-a15?in=iphone-outside", "#/d/iphone/iphonecam-cameras?in=phone-camera", "#/d/laptop/lap-ssd?photo", "#/compare/phone-battery", "#/x/pc-ram", "#/x/pc-cpu", "#/show/pc/pc-cpu"):
+        for frag in ("", "#/t/networks", "#/t/input-output", "#/learn/software/1.3", "#/learn/software/2.1", "#/learn/software/2.2", "#/learn/software/2.4", "#/learn/software/2.5", "#/learn/software/2.7", "#/learn/software/3.1", "#/learn/software/4.1", "#/learn/software/4.4", "#/learn/software-types/5.1", "#/learn/software-types/5.2", "#/learn/software-types/6.1", "#/learn/software-types/7.1", "#/learn/software-types/7.2", "#/learn/install/1", "#/learn/install/4", "#/learn/install/8", "#/learn/install/12", "#/j/open-a-website/5", "#/j/save-a-photo/7", "#/j/tap-to-pay/6", "#/j/borrow-a-book/4", "#/j/packet-trip/8", "#/n/home?l=cables,radio,addresses,packets", "#/n/campuses?l=cables,packets", "#/networks", "#/cloud/services", "#/cloud/deployment", "#/lab/io-station", "#/lab/io-display", "#/lab/storage-drives", "#/lab/storage-enterprise", "#/d/iphone/phone-board", "#/d/galaxy/phone-battery", "#/d/laptop/lap-fan", "#/d/pc/pc-ram", "#/d/router/rt-board", "#/d/legion/legionboard", "#/d/legion/legioncpu?in=legionboard", "#/d/legion/legiondisplay-panel?in=legiondisplay", "#/d/legion/legionstorage-nand?in=legionstorage", "#/d/iphone/iphonechip-motion?in=iphone-inside", "#/d/iphone/iphonechip-a15?in=iphone-outside", "#/d/iphone/iphonecam-cameras?in=phone-camera", "#/d/laptop/lap-ssd?photo", "#/compare/phone-battery", "#/x/pc-ram", "#/x/pc-cpu", "#/show/pc/pc-cpu"):
             p.goto(URL + frag, wait=1.6)
             r = p.js(FIT)
             if r:
@@ -696,7 +735,7 @@ for w, h in ((1280, 720), (1366, 768), (1536, 864), (1920, 1080), (375, 812)):
     for theme in ("light", "dark"):
         p = page(w, h, theme)
         try:
-            for name, frag in (("shelf", ""), ("viewer", "#/d/laptop"), ("legion", "#/d/legion/legionboard"), ("level", "#/d/legion/legionstorage-nand?in=legionstorage"), ("compare", "#/compare"), ("closeup", "#/x/lap-ram"), ("journey", "#/j/save-a-photo/3"), ("learn", "#/learn/software/2.2"), ("software-types-os", "#/learn/software-types/5.1"), ("software-types-lic", "#/learn/software-types/6.1"), ("software-types-check", "#/learn/software-types/7.1"), ("install", "#/learn/install/9"), ("cloud-services", "#/cloud/services")):
+            for name, frag in (("shelf", ""), ("viewer", "#/d/laptop"), ("legion", "#/d/legion/legionboard"), ("level", "#/d/legion/legionstorage-nand?in=legionstorage"), ("compare", "#/compare"), ("closeup", "#/x/lap-ram"), ("journey", "#/j/save-a-photo/3"), ("learn", "#/learn/software/2.2"), ("learn-cli", "#/learn/software/3.1"), ("learn-util", "#/learn/software/4.1"), ("software-types-os", "#/learn/software-types/5.1"), ("software-types-lic", "#/learn/software-types/6.1"), ("software-types-check", "#/learn/software-types/7.1"), ("install", "#/learn/install/9"), ("cloud-services", "#/cloud/services")):
                 p.goto(URL + frag, wait=2.2)
                 m = p.js("const de = document.documentElement; return de.scrollWidth > de.clientWidth;")
                 if not p.js("return !!window.axe;"):

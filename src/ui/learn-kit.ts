@@ -57,7 +57,7 @@ const POSES = {
   sitPhone:  { torso: 6,  arm: [26, 108], farArm: [20, 102], leg: [86, 8], farLeg: [80, 4] },
 } satisfies Record<string, { torso: number; arm: Pt; farArm: Pt; leg: Pt; farLeg: Pt }>;
 export type Pose = keyof typeof POSES;
-export type CastWho = 'dara' | 'tech' | 'sora' | 'vannak' | 'clerk' | 'volunteer';
+export type CastWho = 'dara' | 'tech' | 'sora' | 'vannak' | 'clerk' | 'volunteer' | 'sibling' | 'admin';
 const rad = (d: number) => d * Math.PI / 180;
 
 const CAST_COLORS: Record<CastWho, { s: string; sf: string; l: string; lf: string }> = {
@@ -67,6 +67,8 @@ const CAST_COLORS: Record<CastWho, { s: string; sf: string; l: string; lf: strin
   vannak:    { s: '--p-vannak', sf: '--p-vannak-far', l: '--p-vannak-legs', lf: '--p-vannak-legs-far' },
   clerk:     { s: '--p-tech',   sf: '--p-tech-far',   l: '--p-dara-legs',   lf: '--p-dara-legs-far' },
   volunteer: { s: '--p-sora',   sf: '--p-sora-far',   l: '--p-tech-legs',   lf: '--p-tech-legs-far' },
+  sibling:   { s: '--p-sora',   sf: '--p-sora-far',   l: '--p-vannak-legs', lf: '--p-vannak-legs-far' },
+  admin:     { s: '--p-tech',   sf: '--p-tech-far',   l: '--p-tech-legs',   lf: '--p-tech-legs-far' },
 };
 
 const CAST_HAIR: Record<CastWho, string> = {
@@ -76,10 +78,12 @@ const CAST_HAIR: Record<CastWho, string> = {
   vannak:    'M -12 -1 C -13 -11 -7 -16 0 -16 L 5 -13 L 9 -15 C 12 -12 13 -8 12 -4 C 7 -8 1 -9 -4 -6 C -7 -4 -8 -2 -9 1 Z',
   clerk:     'M -12 0 C -13 -10 -6 -15 1 -15 C 8 -14 12 -9 12 -4 C 6 -8 0 -8 -5 -5 C -7 -3 -8 -1 -9 2 Z',
   volunteer: 'M -13 1 C -14 -10 -7 -15 1 -15 C 9 -14 13 -8 12 -3 C 6 -7 0 -8 -5 -5 C -8 -2 -9 2 -10 5 Z',
+  sibling:   'M -12 2 C -14 -9 -7 -15 1 -15 C 9 -14 13 -8 12 -2 C 7 -6 1 -7 -4 -5 C -7 -2 -8 2 -9 6 Z',
+  admin:     'M -12 -1 C -13 -10 -6 -15 1 -14.5 C 8 -14 12 -10 12.5 -5 C 6 -9 -1 -9 -5 -6 C -7 -4 -8 -2 -9 1 Z',
 };
 
 /** A person in profile: x, y is the hip; f is the way they face (1 right, -1 left); the name stands under the floor. */
-export function person(o: { x: number; y: number; f: 1 | -1; pose: Pose; who: CastWho; name: string; floor: number; phone?: boolean }): string {
+export function person(o: { x: number; y: number; f: 1 | -1; pose: Pose; who: CastWho; name: string; floor: number; phone?: boolean; scale?: number }): string {
   const p = POSES[o.pose], f = o.f, P: Pt = [o.x, o.y];
   const up = (t: number, len: number, from: Pt): Pt => [from[0] + Math.sin(rad(t)) * len * f, from[1] - Math.cos(rad(t)) * len];
   const dn = (a: number, len: number, from: Pt): Pt => [from[0] + Math.sin(rad(a)) * len * f, from[1] + Math.cos(rad(a)) * len];
@@ -95,31 +99,33 @@ export function person(o: { x: number; y: number; f: 1 | -1; pose: Pose; who: Ca
     `<path d="M${pts(a)}" fill="none" stroke="var(${col})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
   const shoe = (q: Pt) => `<ellipse cx="${q[0] + 5 * f}" cy="${q[1] + 3}" rx="8" ry="4" fill="var(--edge)"/>`;
   const hand = (q: Pt) => `<circle cx="${q[0]}" cy="${q[1]}" r="4.6" fill="var(--p-skin)" stroke="var(--edge)" stroke-width="1.6"/>`;
-  let g = shoe(end(farLeg)) + cap(farLeg, c.lf, 9) + cap(farArm, c.sf, 8.5) + hand(end(farArm));
-  g += cap([Sh, P], c.s, 24) + shoe(end(leg)) + cap(leg, c.l, 9.5);
-  g += `<circle cx="${H[0]}" cy="${H[1]}" r="${L.head}" fill="var(--p-skin)" stroke="var(--edge)" stroke-width="2"/>`;
-  g += `<path d="${CAST_HAIR[o.who]}" transform="translate(${H[0]} ${H[1]}) scale(${f} 1)" fill="var(--p-hair)" stroke="var(--edge)" stroke-width="1.4"/>`;
+  let body = shoe(end(farLeg)) + cap(farLeg, c.lf, 9) + cap(farArm, c.sf, 8.5) + hand(end(farArm));
+  body += cap([Sh, P], c.s, 24) + shoe(end(leg)) + cap(leg, c.l, 9.5);
+  body += `<circle cx="${H[0]}" cy="${H[1]}" r="${L.head}" fill="var(--p-skin)" stroke="var(--edge)" stroke-width="2"/>`;
+  body += `<path d="${CAST_HAIR[o.who]}" transform="translate(${H[0]} ${H[1]}) scale(${f} 1)" fill="var(--p-hair)" stroke="var(--edge)" stroke-width="1.4"/>`;
   if (o.who === 'sora') {   // small hair tie / ponytail dot
-    g += `<circle cx="${H[0] - 13 * f}" cy="${H[1] + 3}" r="4.5" fill="var(--p-hair)" stroke="var(--edge)" stroke-width="1.4"/>`;
+    body += `<circle cx="${H[0] - 13 * f}" cy="${H[1] + 3}" r="4.5" fill="var(--p-hair)" stroke="var(--edge)" stroke-width="1.4"/>`;
   }
-  if (o.who === 'volunteer') {   // simple glasses
-    g += `<circle cx="${H[0] + 6 * f}" cy="${H[1] - 1}" r="3.8" fill="none" stroke="var(--edge)" stroke-width="1.3"/>`;
+  if (o.who === 'volunteer' || o.who === 'admin') {   // simple glasses
+    body += `<circle cx="${H[0] + 6 * f}" cy="${H[1] - 1}" r="3.8" fill="none" stroke="var(--edge)" stroke-width="1.3"/>`;
   }
   const hEnd = end(arm);
-  g += cap(arm, c.s, 9) + hand(hEnd);
+  body += cap(arm, c.s, 9) + hand(hEnd);
   if (o.phone) {
     const px = hEnd[0] + 5 * f, py = hEnd[1] - 10;
-    g += `<rect x="${px - 3}" y="${py}" width="6" height="19" rx="1.8" transform="rotate(${f > 0 ? -14 : 14} ${px} ${py + 9})" fill="var(--edge)"/>` +
-         `<rect x="${px - 1.5}" y="${py + 2.5}" width="3" height="13" rx="0.8" transform="rotate(${f > 0 ? -14 : 14} ${px} ${py + 9})" fill="#7FB2E5"/>`;
+    body += `<rect x="${px - 3}" y="${py}" width="6" height="19" rx="1.8" transform="rotate(${f > 0 ? -14 : 14} ${px} ${py + 9})" fill="var(--edge)"/>` +
+            `<rect x="${px - 1.5}" y="${py + 2.5}" width="3" height="13" rx="0.8" transform="rotate(${f > 0 ? -14 : 14} ${px} ${py + 9})" fill="#7FB2E5"/>`;
   }
-  g += `<circle cx="${H[0] + 6 * f}" cy="${H[1] - 1}" r="1.6" fill="var(--edge)"/>`;
-  if (o.who === 'tech' || o.who === 'clerk') {   // lanyard badge tells shop staff apart
+  body += `<circle cx="${H[0] + 6 * f}" cy="${H[1] - 1}" r="1.6" fill="var(--edge)"/>`;
+  if (o.who === 'tech' || o.who === 'clerk' || o.who === 'admin') {   // lanyard badge tells staff/admin apart
     const a = up(p.torso, 3, Sh), b: Pt = [Sh[0] + 9 * f, Sh[1] + 15];
-    g += `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1] - 4}" stroke="var(--edge)" stroke-width="1.6"/>` +
-         `<rect x="${b[0] - 4}" y="${b[1] - 4}" width="8" height="11" rx="1.5" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.6"/>`;
+    body += `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1] - 4}" stroke="var(--edge)" stroke-width="1.6"/>` +
+            `<rect x="${b[0] - 4}" y="${b[1] - 4}" width="8" height="11" rx="1.5" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.6"/>`;
   }
-  g += `<text class="s-lbl" x="${o.x}" y="${o.floor + 15}" text-anchor="middle">${esc(o.name)}</text>`;
-  return `<g>${g}</g>`;
+  const inner = o.scale && o.scale !== 1
+    ? `<g transform="translate(${o.x} ${o.floor}) scale(${o.scale}) translate(${-o.x} ${-o.floor})">${body}</g>`
+    : body;
+  return `<g>${inner}<text class="s-lbl" x="${o.x}" y="${o.floor + 15}" text-anchor="middle">${esc(o.name)}</text></g>`;
 }
 
 /** A laptop seen from the side: a thin base and a screen tilted back; dir is the side the screen faces. */

@@ -60,6 +60,7 @@ Checked 2026-12-01 for Scene 6 ("Which video editor?"):
 | Shotcut | GNU General Public License v3.0 or later (GPLv3+); copyrighted open source | [mltframework/shotcut on GitHub](https://github.com/mltframework/shotcut) |
 | DaVinci Resolve (free version) | Proprietary closed-source freeware (free with no time limit under Blackmagic Design's EULA) | [Blackmagic Design: DaVinci Resolve](https://www.blackmagicdesign.com/products/davinciresolve) |
 | VLC media player | GNU General Public License v2.0 or later (open source, not freeware) | [VideoLAN: VLC](https://www.videolan.org/vlc/) |
+| Registry cleaners | Microsoft does not support registry cleaning utilities; Windows manages its registry automatically and recommends built-in Disk Cleanup instead | [Microsoft Support: Policy for registry cleaning utilities (KB2563254)](https://support.microsoft.com/en-us/topic/microsoft-support-policy-for-the-use-of-registry-cleaning-utilities-0485f4df-9520-3691-2468-7c0f74d0d08f) |
 
 ## Code
 

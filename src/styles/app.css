@@ -2873,8 +2873,10 @@ tr:last-child td {
 .lr-words dd { display: inline; margin: 0; }
 .lr-nav { display: flex; align-items: center; gap: var(--s2); margin-top: auto; padding-top: 4px; }
 .lr-nav .btn:disabled { opacity: .45; cursor: default; box-shadow: none; transform: none; }
-.lr-dots { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.lr-dots { display: flex; gap: 5px; flex: 1; justify-content: center; }
 .lr-dots button { font: 700 13px/1 var(--font-mono); min-width: 44px; min-height: 44px; border-radius: var(--r-control); border: var(--bw-fine) solid var(--edge); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.lr-dots--many { gap: 3px; }
+.lr-dots--many button { min-width: 34px; padding: 0 2px; font-size: 12px; }
 .lr-dots button[aria-current="step"] { background: var(--marker); color: var(--marker-ink); font-weight: 800; }
 .lr-card .note { margin: 0; }
 

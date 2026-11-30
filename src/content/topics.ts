@@ -46,7 +46,7 @@ export const TOPICS: Topic[] = [
     id: 'software', name: 'Software', role: null,
     intro: 'What makes the hardware do anything: the operating system, the apps, and how they get onto a laptop.',
     cards: [
-      { kind: 'learn', page: 'software', title: 'How software runs a computer', summary: 'A laptop with no operating system, then four apps sharing its memory. See the screen and the inside at once.', count: '4 steps' },
+      { kind: 'learn', page: 'software', title: 'How software runs a computer', summary: 'From a blank laptop to seven OS jobs, GUI vs command line, and four utility problems.', count: '15 steps' },
       { kind: 'learn', page: 'install', title: 'Install an operating system', summary: 'From downloading Windows to the desktop: a USB stick made with Rufus, the boot menu, Setup.', count: '12 steps' },
       { kind: 'learn', page: 'software-types', title: 'Apps, platforms and licences', summary: 'Desktop and mobile systems, four ways to get an app, five licences, and ten kinds of application.', count: '5 steps' },
     ],
