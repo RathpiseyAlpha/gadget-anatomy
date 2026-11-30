@@ -44,6 +44,14 @@
   /* The journey's moving packet and its path */
   --packet: #E0703A;
   --path: #9E4316;
+  --fibre: #D9A520;
+  --radio: #2D8BC9;
+
+  /* Isometric zone plates (matching Archboard's Drafting look) */
+  --zone-a: #E7EEF8;
+  --zone-b: #EEF5E3;
+  --zone-c: #F2EAF5;
+  --zone-d: #F7F1E7;
 
   color-scheme: light;
 }
@@ -56,7 +64,8 @@
     --ok: #7CD69A; --ok-soft: #1B3323; --warn: #F2B866; --warn-soft: #3B2B12; --bad: #FF9C93; --bad-soft: #3D1A17;
     --role-input: #713A4A; --role-process: #34507A; --role-memory: #4D4078; --role-storage: #3F5C2E; --role-output: #6B5D27;
     --role-communicate: #7A4E2E; --role-power: #4A443B; --role-text: #C9BEF5;
-    --packet: #F08A55; --path: #F08A55;
+    --packet: #F08A55; --path: #F08A55; --fibre: #F2C94C; --radio: #64B8EC;
+    --zone-a: #1F2631; --zone-b: #232B1D; --zone-c: #2B2331; --zone-d: #24211C;
     color-scheme: dark;
   }
 }
@@ -67,7 +76,8 @@
   --ok: #7CD69A; --ok-soft: #1B3323; --warn: #F2B866; --warn-soft: #3B2B12; --bad: #FF9C93; --bad-soft: #3D1A17;
   --role-input: #713A4A; --role-process: #34507A; --role-memory: #4D4078; --role-storage: #3F5C2E; --role-output: #6B5D27;
   --role-communicate: #7A4E2E; --role-power: #4A443B; --role-text: #C9BEF5;
-  --packet: #F08A55; --path: #F08A55;
+  --packet: #F08A55; --path: #F08A55; --fibre: #F2C94C; --radio: #64B8EC;
+  --zone-a: #1F2631; --zone-b: #232B1D; --zone-c: #2B2331; --zone-d: #24211C;
   color-scheme: dark;
 }
 

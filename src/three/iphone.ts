@@ -62,50 +62,50 @@ const LENSES: [number, number][] = [[-6.5, -7], [-6.5, 8], [7.5, 0]];
 function camera(tools: ModelTools) {
   const { kit, add, put, slab, cylinder, ribbon } = setup(tools);
   const bracket = new THREE.Group();                                        // the three-lobed stainless bracket
-  for (const [x, z] of LENSES) put(bracket, cylinder(8.2, 1.6, STEEL, 40), [x, 0, z]);
-  put(bracket, slab([12, 1.6, 15], STEEL, 0.85, 1), [-1, 0, 0.5]);
+  for (const [x, z] of LENSES) put(bracket, cylinder(7.8, 1.5, STEEL, 40), [x, 0, z]);
+  put(bracket, slab([11.5, 1.5, 14.5], STEEL, 0.85, 1), [-1, 0, 0.5]);
   add('iphonecam-bracket', bracket, [0, 0, 0], [0, 10, 0]);
   const cams = new THREE.Group();                                           // three cameras: barrel, glass, ring, sensor
   for (const [x, z] of LENSES) {
-    put(cams, cylinder(5.6, 4.6, '#15171a', 40), [x, -2.9, z]);
-    put(cams, cylinder(6.3, 0.7, '#c9ced4', 40), [x, -1.0, z]);
-    put(cams, cylinder(4.1, 0.35, '#0f2438', 40), [x, -5.3, z]);
-    put(cams, slab([10.5, 2.6, 10.5], '#2b3036', 0.4, 1.2), [x, 2.1, z]);
+    put(cams, cylinder(5.4, 3.8, '#15171a', 40), [x, -2.5, z]);
+    put(cams, cylinder(6.0, 0.7, '#c9ced4', 40), [x, -1.0, z]);
+    put(cams, cylinder(4.0, 0.3, '#0f2438', 40), [x, -4.45, z]);
+    put(cams, slab([10.0, 2.2, 10.0], '#2b3036', 0.4, 1.2), [x, 1.6, z]);
   }
   add('iphonecam-cameras', cams, [0, 0, 0], [0, -14, 0]);
   const mags = new THREE.Group();                                           // stabilising magnets around the sensors (T2)
-  for (const [x, z] of LENSES) for (const [dx, dz] of [[-5.8, 0], [5.8, 0], [0, -5.8], [0, 5.8]] as const)
-    put(mags, slab(dx ? [0.9, 2.2, 4.2] : [4.2, 2.2, 0.9], '#6c737b', 0.8, 0.2), [x + dx, 2.1, z + dz]);
+  for (const [x, z] of LENSES) for (const [dx, dz] of [[-5.5, 0], [5.5, 0], [0, -5.5], [0, 5.5]] as const)
+    put(mags, slab(dx ? [0.85, 1.9, 4.0] : [4.0, 1.9, 0.85], '#6c737b', 0.8, 0.2), [x + dx, 1.6, z + dz]);
   add('iphonecam-stabiliser', mags, [0, 0, 0], [0, 26, 0]);
   const lidar = new THREE.Group();                                          // the LiDAR module beside the cameras (T5)
-  put(lidar, slab([8, 3.6, 7], DARK, 0.3, 1), [0, 0, 0]);
-  put(lidar, cylinder(2.1, 0.3, '#b77aa6'), [-1.5, -1.9, 0]);
-  put(lidar, cylinder(1.4, 0.3, '#1a1d22'), [2, -1.9, 0]);
-  add('iphonecam-lidar', lidar, [9.5, -0.6, -13], [14, 0, -10]);
+  put(lidar, slab([7.2, 3.0, 6.4], DARK, 0.3, 1), [0, 0, 0]);
+  put(lidar, cylinder(1.9, 0.3, '#b77aa6'), [-1.4, -1.6, 0]);
+  put(lidar, cylinder(1.3, 0.3, '#1a1d22'), [1.8, -1.6, 0]);
+  add('iphonecam-lidar', lidar, [8.6, -0.5, -10.5], [14, 0, -10]);
   const flex = new THREE.Group();                                           // its own flex cable to the board
-  const r = ribbon(5, 20, '#c58a3c'); r.rotation.y = Math.PI / 2; put(flex, r, [0, 0, 0]);
-  put(flex, connector(kit, 6, 2.5), [-10.5, 0.2, 0]);
-  add('iphonecam-flex', flex, [-19, 1, 2], [-12, 6, 0]);
+  const r = ribbon(4.6, 16, '#c58a3c'); r.rotation.y = Math.PI / 2; put(flex, r, [0, 0, 0]);
+  put(flex, connector(kit, 5.6, 2.2), [-8.5, 0.2, 0]);
+  add('iphonecam-flex', flex, [-16, 0.8, 2], [-12, 6, 0]);
 }
 
 // ---------------------------------------------------------------- TrueDepth: Face ID and the front camera (T9, T10)
 function truedepth(tools: ModelTools) {
   const { kit, add, put, slab, cylinder, ribbon } = setup(tools);
-  add('iphonetd-bracket', slab([24, 1.2, 6.4], STEEL, 0.85, 0.6), [0, -1.4, 0], [0, -6, 0]);
+  add('iphonetd-bracket', slab([22, 1.1, 5.6], STEEL, 0.85, 0.6), [0, -1.2, 0], [0, -6, 0]);
   const front = new THREE.Group();
-  put(front, slab([6, 2.4, 6], DARK, 0.3, 0.8), [0, 0, 0]);
-  put(front, cylinder(1.9, 0.4, '#0f2438'), [0, 1.3, 0]);
-  add('iphonetd-frontcam', front, [-8, 0, 0], [-6, 8, 0]);
+  put(front, slab([5.5, 2.1, 5.5], DARK, 0.3, 0.8), [0, 0, 0]);
+  put(front, cylinder(1.8, 0.35, '#0f2438'), [0, 1.15, 0]);
+  add('iphonetd-frontcam', front, [-7.5, 0, 0], [-6, 8, 0]);
   const proj = new THREE.Group();                                           // dot projector and flood illuminator, one module
-  put(proj, slab([5, 2.6, 5], '#1b1e23', 0.3, 0.8), [0, 0, 0]);
-  put(proj, slab([2.2, 0.3, 2.2], '#3a2a3e', 0.3, 0.3), [0, 1.4, 0]);
+  put(proj, slab([4.8, 2.2, 4.8], '#1b1e23', 0.3, 0.8), [0, 0, 0]);
+  put(proj, slab([2.0, 0.25, 2.0], '#3a2a3e', 0.3, 0.3), [0, 1.2, 0]);
   add('iphonetd-projector', proj, [0, 0, 0], [0, 10, 0]);
   const ir = new THREE.Group();
-  put(ir, slab([5, 2.4, 5], DARK, 0.3, 0.8), [0, 0, 0]);
-  put(ir, cylinder(1.5, 0.4, '#170d14'), [0, 1.3, 0]);
-  add('iphonetd-ircam', ir, [7.5, 0, 0], [6, 8, 0]);
-  const flex = new THREE.Group(); put(flex, ribbon(4, 14, '#c58a3c'), [0, 0, 0]); put(flex, connector(kit, 5, 2), [0, 0.2, 7]);
-  add('iphonetd-flex', flex, [-2, -0.6, 10], [0, 2, 10]);
+  put(ir, slab([4.8, 2.1, 4.8], DARK, 0.3, 0.8), [0, 0, 0]);
+  put(ir, cylinder(1.4, 0.35, '#170d14'), [0, 1.15, 0]);
+  add('iphonetd-ircam', ir, [7.2, 0, 0], [6, 8, 0]);
+  const flex = new THREE.Group(); put(flex, ribbon(3.8, 12, '#c58a3c'), [0, 0, 0]); put(flex, connector(kit, 4.8, 1.8), [0, 0.2, 6]);
+  add('iphonetd-flex', flex, [-2, -0.5, 8.5], [0, 2, 10]);
 }
 
 // ---------------------------------------------------------------- battery: L-shaped (T2, T6, T17)
@@ -133,18 +133,20 @@ function battery(tools: ModelTools) {
 // ---------------------------------------------------------------- display assembly (T3, T4, T10)
 function display(tools: ModelTools) {
   const { kit, add, put, slab, ribbon } = setup(tools);
-  const glass = new THREE.Group(); glass.add(roundSlab(kit, tools, W - 1.4, L - 1.4, CORNER - 0.7, 0.55, '#0a0c10', 0.35, 0.12));
+  // Glass sits flush inside the stainless steel band (accounting for roundSlab's 0.35 mm bevel)
+  const glass = new THREE.Group(); glass.add(roundSlab(kit, tools, W - 2.6, L - 2.6, CORNER - 1.3, 0.55, '#0a0c10', 0.35, 0.12));
   add('iphonedisp-glass', glass, [0, 0.65, 0], [0, 14, 0]);
   const oled = new THREE.Group();
-  oled.add(roundSlab(kit, tools, W - 2.6, L - 2.6, CORNER - 1.3, 0.3, '#141a26', 0.2, 0.4));
-  add('iphonedisp-oled', oled, [0, 0.45, 0], [0, 7, 0]);
+  oled.add(roundSlab(kit, tools, W - 3.6, L - 3.6, CORNER - 1.8, 0.28, '#141a26', 0.2, 0.4));
+  add('iphonedisp-oled', oled, [0, 0.42, 0], [0, 7, 0]);
   const back = new THREE.Group();                                           // backing: graphite and a copper foil patch
-  back.add(roundSlab(kit, tools, W - 3, L - 3, CORNER - 1.5, 0.3, '#1d1f23', 0.2, 0.6));
-  put(back, slab([24, 0.12, 30], '#b07a52', 0.7, 0.5), [-17, -0.2, -50]);
-  add('iphonedisp-backing', back, [0, 0.1, 0], [0, 0, 0]);
-  const flex = new THREE.Group();                                           // one combined display and touch cable (T3)
-  const r = ribbon(6, 24, '#2a2420'); r.rotation.y = Math.PI / 2; put(flex, r, [0, 0, 0]);
-  add('iphonedisp-flex', flex, [W / 2 + 4, -0.2, 8], [14, -4, 0]);
+  back.add(roundSlab(kit, tools, W - 4.0, L - 4.0, CORNER - 2.0, 0.28, '#1d1f23', 0.2, 0.6));
+  put(back, slab([22, 0.12, 28], '#b07a52', 0.7, 0.5), [-16, -0.18, -48]);
+  add('iphonedisp-backing', back, [0, 0.12, 0], [0, 0, 0]);
+  const flex = new THREE.Group();                                           // display & touch flex tucked cleanly inside the frame!
+  const r = ribbon(5.5, 16, '#2a2420'); r.rotation.y = Math.PI / 2; put(flex, r, [0, 0, 0]);
+  put(flex, connector(kit, 5.2, 2.0), [-8.2, -0.25, 0]);
+  add('iphonedisp-flex', flex, [-12, -0.25, 6], [-10, -4, 0]);
 }
 
 // ---------------------------------------------------------------- main board: two boards and an interposer (T7, T8, C1–C9)
@@ -189,17 +191,22 @@ function iphone(tools: ModelTools) {
   // Back and frame: frosted glass back with the camera plateau, flash and LiDAR window; the stainless steel band with
   // its antenna gaps and buttons; the inside of the frame. It stays put.
   const back = new THREE.Group();
-  back.add(roundSlab(kit, tools, W - 1.2, L - 1.2, CORNER - 0.6, 0.8, GLASS, 0.05, 0.6));
-  put(back, slab([33, 1.3, 35], GLASS, 0.05, 6), [17.5, -0.6, -52]);
-  for (const [x, z] of LENSES) put(back, cylinder(6.6, 1.6, STEEL, 40), [17.5 + x, -0.9, -52 + z]);
-  put(back, cylinder(2.4, 1.5, '#e9e1c8'), [27, -0.9, -63]);                                               // flash
-  put(back, cylinder(2.4, 1.5, '#1a1d22'), [27, -0.9, -41]);                                               // LiDAR window
-  back.add(roundSlab(kit, tools, W, L, CORNER, T - 0.7, STEEL, 0.9, 0.22, 1.7));                           // the stainless steel band
-  for (const [x, z] of [[-W / 2 + 0.6, -60], [W / 2 - 0.6, -60], [-W / 2 + 0.6, 58], [W / 2 - 0.6, 58]] as const) put(back, slab([1.6, T - 1.4, 1.2], '#d9dde2', 0, 0.2), [x, T / 2, z]);  // antenna gaps
-  put(back, slab([0.8, 1.8, 14], STEEL, 0.9, 0.3), [W / 2 + 0.2, 4, -32]);                                // side button
-  for (const z of [-37, -24]) put(back, slab([0.8, 1.8, 9], STEEL, 0.9, 0.3), [-W / 2 - 0.2, 4, z]);     // volume
-  put(back, slab([0.8, 1.2, 5], STEEL, 0.9, 0.3), [-W / 2 - 0.2, 4, -48]);                                // silent switch
-  const inner = roundSlab(kit, tools, W - 3.6, L - 3.6, CORNER - 1.8, 0.5, '#8d949b', 0.7, 0.4); inner.position.y = kit.mm(0.8); back.add(inner);  // inside of the frame
+  const backGlass = roundSlab(kit, tools, W - 2.6, L - 2.6, CORNER - 1.3, 0.75, GLASS, 0.05, 0.6);
+  backGlass.position.y = kit.mm(0.2);
+  back.add(backGlass);
+  const CAM_X = 16.0, CAM_Z = -50.5;
+  put(back, slab([31, 1.3, 33], GLASS, 0.05, 5.5), [CAM_X, -0.55, CAM_Z]);
+  for (const [x, z] of LENSES) put(back, cylinder(6.2, 1.6, STEEL, 40), [CAM_X + x, -0.95, CAM_Z + z]);
+  put(back, cylinder(2.3, 1.4, '#e9e1c8'), [CAM_X + 8.6, -0.85, CAM_Z - 10.5]);
+  put(back, cylinder(2.3, 1.4, '#1a1d22'), [CAM_X + 8.6, -0.85, CAM_Z + 10.5]);
+  const band = roundSlab(kit, tools, W - 0.7, L - 0.7, CORNER - 0.35, T - 0.7, STEEL, 0.9, 0.22, 1.7);
+  band.position.y = kit.mm(0.35);
+  back.add(band);
+  for (const [x, z] of [[-W / 2 + 0.6, -58], [W / 2 - 0.6, -58], [-W / 2 + 0.6, 56], [W / 2 - 0.6, 56]] as const) put(back, slab([1.4, T - 1.4, 1.2], '#d9dde2', 0, 0.2), [x, T / 2, z]);
+  put(back, slab([0.8, 1.8, 14], STEEL, 0.9, 0.3), [W / 2 + 0.25, 3.85, -32]);
+  for (const z of [-37, -24]) put(back, slab([0.8, 1.8, 9], STEEL, 0.9, 0.3), [-W / 2 - 0.25, 3.85, z]);
+  put(back, slab([0.8, 1.2, 5], STEEL, 0.9, 0.3), [-W / 2 - 0.25, 3.85, -48]);
+  const inner = roundSlab(kit, tools, W - 4.4, L - 4.4, CORNER - 2.2, 0.45, '#8d949b', 0.7, 0.4); inner.position.y = kit.mm(0.95); back.add(inner);
   add('phone-back', back, [0, 0, 0], [0, 0, 0]);
 
   // MagSafe: a flat coil with a ring of magnets, inside the back, under the battery; its flex runs to the board.
@@ -209,52 +216,52 @@ function iphone(tools: ModelTools) {
   put(mag, cylinder(8, 0.6, '#2b2f35', 40), [0, 0.05, 0]);
   for (let i = 0; i < 18; i++) { const a = (i / 18) * Math.PI * 2; put(mag, slab([3, 0.6, 5], '#5b6168', 0.8, 0.4), [Math.cos(a) * 25, 0, Math.sin(a) * 25], [0, -a, 0]); }
   put(mag, ribbon(5, 26, '#2a2420'), [-12, 0.3, -30]);
-  add('iphone-magsafe', mag, [0, 1.6, 12], [0, 6, 0]);
+  add('iphone-magsafe', mag, [0, 1.55, 12], [0, 6, 0]);
 
   // The assemblies that open on their own, installed whole.
-  add('phone-battery', tools.assembly('iphonebattery'), [0, 1.8, 0], [42, 10, 34]);
-  add('phone-board', tools.assembly('iphoneboard'), [-21, 1.6, -32], [-48, 12, 0]);
-  add('phone-camera', tools.assembly('iphonecamera'), [17.5, 3.0, -52], [44, 18, -10]);
-  add('iphone-truedepth', tools.assembly('iphonetruedepth'), [-6, 5.4, -68], [-44, 16, -22]);
-  add('phone-screen', tools.assembly('iphonedisplay'), [0, T - 1.0, 0], [0, 42, -118]);
+  add('phone-battery', tools.assembly('iphonebattery'), [0, 1.75, 0], [42, 10, 34]);
+  add('phone-board', tools.assembly('iphoneboard'), [-19.5, 1.35, -31], [-48, 12, 0]);
+  add('phone-camera', tools.assembly('iphonecamera'), [CAM_X, 2.85, CAM_Z], [44, 18, -10]);
+  add('iphone-truedepth', tools.assembly('iphonetruedepth'), [-6, 4.5, -65.5], [-44, 16, -22]);
+  add('phone-screen', tools.assembly('iphonedisplay'), [0, T - 1.45, 0], [0, 42, -118]);
 
   // SIM tray: in the left edge, beside the SIM reader.
   const tray = new THREE.Group();
-  put(tray, slab([2, 1.2, 15.5], STEEL, 0.9, 0.4), [0, 0, 0]);
-  put(tray, slab([0.6, 0.6, 12], '#3c4148', 0.2, 0.3), [0.8, 0.4, 0]);
-  add('phone-sim', tray, [-W / 2 + 0.6, 4.2, -6], [-40, 0, 0]);
+  put(tray, slab([1.6, 1.2, 15.0], STEEL, 0.9, 0.4), [0, 0, 0]);
+  put(tray, slab([0.5, 0.6, 11.5], '#3c4148', 0.2, 0.3), [0.6, 0.35, 0]);
+  add('phone-sim', tray, [-W / 2 + 1.0, 3.85, -6], [-40, 0, 0]);
 
   // The earpiece speaker at the top, its "snoot" towards the slot above the screen (T9).
   const ear = new THREE.Group();
-  put(ear, slab([12, 2, 4.5], '#2b2f35', 0.2, 1), [0, 0, 0]);
-  put(ear, slab([4, 1.2, 3], '#2b2f35', 0.2, 0.6), [-3, 0.9, -3]);
-  put(ear, slab([1.6, 0.4, 1.6], GOLD, 0.8, 0.2), [4, 1.1, 0.6]);
-  add('iphone-earpiece', ear, [13, 5.6, -69], [40, 20, -26]);
+  put(ear, slab([11, 1.8, 4.2], '#2b2f35', 0.2, 1), [0, 0, 0]);
+  put(ear, slab([3.8, 1.1, 2.4], '#2b2f35', 0.2, 0.6), [-2.8, 0.7, -2.4]);
+  put(ear, slab([1.5, 0.35, 1.5], GOLD, 0.8, 0.2), [3.8, 0.9, 0.5]);
+  add('iphone-earpiece', ear, [12, 4.6, -66.5], [40, 20, -26]);
 
   // At the bottom: the Taptic Engine (869.4 mm³, iFixit), the loudspeaker, the Lightning port and its microphones.
   const taptic = new THREE.Group();
-  put(taptic, slab([26, 4, 8.4], '#3b4047', 0.7, 1.2), [0, 0, 0]);
-  put(taptic, slab([20, 0.3, 6], '#8d939a', 0.8, 0.5), [0, 2.1, 0]);
-  put(taptic, connector(kit, 4, 1.8), [11, 2, -2]);
-  add('iphone-taptic', taptic, [-17, 3.4, 63], [-16, 16, 40]);
+  put(taptic, slab([26, 3.8, 8.2], '#3b4047', 0.7, 1.2), [0, 0, 0]);
+  put(taptic, slab([20, 0.3, 6], '#8d939a', 0.8, 0.5), [0, 2.0, 0]);
+  put(taptic, connector(kit, 4, 1.8), [11, 1.9, -2]);
+  add('iphone-taptic', taptic, [-17, 3.3, 63], [-16, 16, 40]);
   const spk = new THREE.Group();
-  put(spk, slab([19, 4, 10], '#24282d', 0.2, 1.5), [0, 0, 0]);
-  for (let i = 0; i < 6; i++) put(spk, slab([1, 1.2, 0.4], '#0c0e11', 0.1, 0.1), [-5 + i * 2, -0.6, 5.1]);
-  put(spk, slab([16, 0.3, 7], '#3a3f46', 0.4, 0.6), [0, 2.1, 0]);
-  add('iphone-speaker', spk, [19, 3.4, 64], [16, 16, 40]);
+  put(spk, slab([18.5, 3.8, 9.6], '#24282d', 0.2, 1.5), [0, 0, 0]);
+  for (let i = 0; i < 6; i++) put(spk, slab([1, 1.2, 0.4], '#0c0e11', 0.1, 0.1), [-5 + i * 2, -0.6, 4.9]);
+  put(spk, slab([15.5, 0.3, 6.8], '#3a3f46', 0.4, 0.6), [0, 2.0, 0]);
+  add('iphone-speaker', spk, [18.5, 3.3, 63.5], [16, 16, 40]);
   const port = new THREE.Group();
-  put(port, slab([9, 3, 3.2], STEEL, 0.85, 0.8), [0, 0, 0]);
-  put(port, slab([6.6, 1.2, 0.4], '#0b0d10', 0.1, 0.4), [0, 0, 1.5]);
-  for (const x of [-9, 9]) put(port, cylinder(0.7, 0.6, '#0b0d10'), [x, 0, 1.4]);
-  put(port, ribbon(6, 14, '#c58a3c'), [0, -0.5, -9]);
-  add('iphone-port', port, [0, 3.8, 70.6], [0, 10, 46]);
+  put(port, slab([9, 2.8, 3.0], STEEL, 0.85, 0.8), [0, 0, 0]);
+  put(port, slab([6.6, 1.1, 0.4], '#0b0d10', 0.1, 0.4), [0, 0, 1.4]);
+  for (const x of [-9, 9]) put(port, cylinder(0.7, 0.6, '#0b0d10'), [x, 0, 1.4], [Math.PI / 2, 0, 0]);
+  put(port, ribbon(6, 14, '#c58a3c'), [0, -0.45, -8.5]);
+  add('iphone-port', port, [0, 3.7, 70.6], [0, 10, 46]);
 
   // Screws and the small brackets that hold the cable connectors down.
   const fix = new THREE.Group();
-  for (const [x, z] of [[-31, -60], [-11, -60], [-31, -40], [-11, -22], [-31, -6], [12, -40], [26, -66], [-6, -60]] as const) put(fix, screw(0.9), [x, 0, z]);
-  put(fix, slab([10, 0.3, 7], '#9aa1a8', 0.85, 0.4), [-21, -0.1, -48]);
-  put(fix, slab([10, 0.3, 6], '#9aa1a8', 0.85, 0.4), [-21, -0.1, -30]);
-  add('iphone-screws', fix, [0, 6.4, 0], [0, 30, 0]);
+  for (const [x, z] of [[-29, -58], [-10, -58], [-29, -39], [-10, -21], [-29, -6], [11, -39], [24, -64], [-6, -58]] as const) put(fix, screw(0.85), [x, 0, z]);
+  put(fix, slab([9.5, 0.3, 6.5], '#9aa1a8', 0.85, 0.4), [-19.5, -0.1, -47]);
+  put(fix, slab([9.5, 0.3, 5.5], '#9aa1a8', 0.85, 0.4), [-19.5, -0.1, -29]);
+  add('iphone-screws', fix, [0, 5.8, 0], [0, 30, 0]);
 }
 
 registerKitLevel('iphone', iphone);

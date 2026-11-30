@@ -141,27 +141,55 @@ export class Stage {
   private nLayers: number;
   private observers: { disconnect(): void }[] = [];
   private rec: { ctx: CanvasRenderingContext2D; s: number; title: string } | null = null;
+  /** Flat-plane teardown layout: per-part delta from assembled home to flat workbench mat, plus user-dragged offsets. */
+  private flatDelta = new Map<string, THREE.Vector3>();
+  private userOffset = new Map<string, THREE.Vector3>();
+  private resetOffsetFrom = new Map<string, THREE.Vector3>();
+  private resettingOffsets = false;
+  private arcLift = 0;
+  private fitRadius = 100;
+  private matGroup: THREE.Group | null = null;
+  private matSurface: THREE.MeshBasicMaterial | null = null;
+  private matBorder: THREE.LineBasicMaterial | null = null;
+  private matGrid: THREE.LineBasicMaterial | null = null;
+  private raycaster = new THREE.Raycaster();
+  private drag: {
+    id: string;
+    pointerId: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+    plane: THREE.Plane;
+    startHit: THREE.Vector3;
+    startOff: THREE.Vector3;
+  } | null = null;
 
   constructor(private host: HTMLElement, private o: StageOptions) {
     this.model = o.model;
     this.labels = o.labels ?? [];
     this.view = new THREE.Vector3(...o.view).normalize();
+    if (this.model.parts.length > 0 && this.view.y < 0.72) {
+      this.view.y = 0.78;
+      this.view.normalize();
+    }
     this.margin = o.margin ?? 0.95;
     this.spread = o.spread ?? 1;
     (o.layers ?? []).forEach((ids, k) => ids.forEach((id) => this.layerOf.set(id, k)));
     this.nLayers = Math.max(1, o.layers?.length ?? 1);
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    this.renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
     const canvas = this.renderer.domElement;
     canvas.setAttribute('role', 'img');
     canvas.setAttribute('aria-label', o.name);
     host.prepend(canvas);
     light(this.scene, this.renderer);
     this.scene.add(this.model.object);
+    this.computeFlatLayout();
     this.controls = new OrbitControls(this.camera, canvas);
     this.controls.enableDamping = !REDUCE;
     this.controls.enableZoom = o.zoom ?? true;
-    this.controls.autoRotate = (o.turn ?? true) && !REDUCE;
+    // Render on demand by default (0% CPU/GPU while idle); only auto-rotate when explicitly requested (close-ups / projector).
+    this.controls.autoRotate = (o.turn ?? false) && !REDUCE;
     this.controls.autoRotateSpeed = 0.6;
     this.controls.addEventListener('start', () => { this.controls.autoRotate = false; this.touched = true; });
     this.controls.addEventListener('change', () => { this.dirty = true; });
@@ -184,18 +212,97 @@ export class Stage {
       return { line, dot };
     });
 
-    // A click that did not drag picks the part under the pointer.
-    let down: [number, number] | null = null;
-    canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; });
-    canvas.addEventListener('pointerup', (e) => {
-      if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 5 || !o.onPick) return;
-      const r = canvas.getBoundingClientRect(), ray = new THREE.Raycaster();
-      ray.setFromCamera(new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
-      const hit = ray.intersectObjects(this.model.parts, true).find((h) => (h.object as THREE.Mesh).isMesh);
-      let obj: THREE.Object3D | null | undefined = hit?.object;
+    // Click to select a part; dragging a part to move it is only allowed when taken apart (t >= 0.9).
+    const canDragParts = () => !this.anim && this.t >= 0.9;
+    let clickDown: [number, number] | null = null;
+    const ndcOf = (e: PointerEvent) => {
+      const r = canvas.getBoundingClientRect();
+      return new THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    };
+    const pickPart = (e: PointerEvent) => {
+      if (!this.model.parts.length) return null;
+      this.raycaster.setFromCamera(ndcOf(e), this.camera);
+      const hit = this.raycaster.intersectObjects(this.model.parts, true).find((h) => (h.object as THREE.Mesh).isMesh);
+      if (!hit) return null;
+      let obj: THREE.Object3D | null | undefined = hit.object;
       while (obj && !obj.userData.id) obj = obj.parent;
-      if (obj) o.onPick(obj.userData.id as string);
+      return obj ? { id: obj.userData.id as string, point: hit.point } : null;
+    };
+    canvas.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || !this.model.parts.length) return;
+      if (!canDragParts()) {
+        clickDown = [e.clientX, e.clientY];
+        return;
+      }
+      clickDown = null;
+      const hit = pickPart(e);
+      if (!hit) return;
+      const camDir = new THREE.Vector3();
+      this.camera.getWorldDirection(camDir);
+      // Slide across the flat horizontal plane unless viewing nearly edge-on, in which case drag parallel to the screen.
+      const normal = Math.abs(camDir.y) > 0.22 ? new THREE.Vector3(0, 1, 0) : camDir.clone().negate();
+      const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, hit.point);
+      const startHit = new THREE.Vector3();
+      this.raycaster.ray.intersectPlane(plane, startHit);
+      const curOff = this.userOffset.get(hit.id) ?? new THREE.Vector3();
+      this.userOffset.set(hit.id, curOff);
+      this.drag = {
+        id: hit.id, pointerId: e.pointerId, startX: e.clientX, startY: e.clientY,
+        moved: false, plane, startHit, startOff: curOff.clone(),
+      };
+      this.controls.enabled = false;
+      this.controls.autoRotate = false;
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic CDP mouse events have no active pointer */ }
+      canvas.style.cursor = 'grabbing';
     });
+    canvas.addEventListener('pointermove', (e) => {
+      if (this.drag) {
+        if (!this.drag.moved && Math.hypot(e.clientX - this.drag.startX, e.clientY - this.drag.startY) > 4) {
+          this.drag.moved = true;
+          this.resettingOffsets = false;
+          o.onPick?.(this.drag.id);
+        }
+        if (this.drag.moved) {
+          this.raycaster.setFromCamera(ndcOf(e), this.camera);
+          const nowHit = new THREE.Vector3();
+          if (this.raycaster.ray.intersectPlane(this.drag.plane, nowHit)) {
+            const delta = nowHit.sub(this.drag.startHit);
+            const maxDrag = this.fitRadius * 3.5;
+            if (delta.length() > maxDrag) delta.setLength(maxDrag);
+            const next = this.drag.startOff.clone().add(delta);
+            this.userOffset.set(this.drag.id, next);
+            this.place(true);
+            this.dirty = true;
+          }
+        }
+        return;
+      }
+      if (this.model.parts.length && e.buttons === 0) {
+        canvas.style.cursor = canDragParts() && pickPart(e) ? 'move' : '';
+      }
+    });
+    const endDrag = (e: PointerEvent) => {
+      if (clickDown) {
+        const [sx, sy] = clickDown;
+        clickDown = null;
+        if (Math.hypot(e.clientX - sx, e.clientY - sy) <= 5 && o.onPick) {
+          const hit = pickPart(e);
+          if (hit) o.onPick(hit.id);
+        }
+        return;
+      }
+      if (!this.drag) return;
+      const d = this.drag;
+      this.drag = null;
+      this.controls.enabled = true;
+      canvas.style.cursor = '';
+      try { if (canvas.hasPointerCapture(d.pointerId)) canvas.releasePointerCapture(d.pointerId); } catch { /* ignore */ }
+      if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) <= 5) {
+        o.onPick?.(d.id);
+      }
+    };
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
     const ro = new ResizeObserver(() => this.resize()); ro.observe(host); this.observers.push(ro);
     const io = new IntersectionObserver(([en]) => { this.visible = !!en?.isIntersecting; if (this.visible) this.dirty = true; }); io.observe(host); this.observers.push(io);
     themeChanged();
@@ -203,6 +310,139 @@ export class Stage {
     this.fit();
     stages.add(this);
     if (!looping) { looping = true; requestAnimationFrame(loop); }
+  }
+
+  /** Lay all logical parts onto a clean, spacious flat workbench plane (knolling mat) when taken apart,
+   *  keeping sub-meshes of the same part id locked together and resting every part flush on the flat plane. */
+  private computeFlatLayout() {
+    this.flatDelta.clear();
+    this.userOffset.clear();
+    this.resetOffsetFrom.clear();
+    this.resettingOffsets = false;
+    if (this.matGroup) {
+      this.scene.remove(this.matGroup);
+      this.matGroup.traverse((o) => {
+        const m = o as THREE.Mesh | THREE.Line;
+        if (m.geometry) m.geometry.dispose();
+      });
+      this.matSurface?.dispose(); this.matBorder?.dispose(); this.matGrid?.dispose();
+      this.matGroup = null; this.matSurface = null; this.matBorder = null; this.matGrid = null;
+    }
+    const parts = this.model.parts;
+    if (!parts.length) return;
+
+    // 1. Place every piece at its exact assembled home and measure each logical part group.
+    for (const p of parts) p.position.copy(p.userData.home);
+    this.model.object.updateMatrixWorld(true);
+    const assembledBox = new THREE.Box3().setFromObject(this.model.object);
+    const assembledSize = assembledBox.getSize(new THREE.Vector3());
+    const groundY = assembledBox.min.y;
+
+    const groups = new Map<string, { id: string; box: THREE.Box3; size: THREE.Vector3; center: THREE.Vector3; order: number }>();
+    let idx = 0;
+    for (const p of parts) {
+      const id = p.userData.id as string;
+      const b = new THREE.Box3().setFromObject(p);
+      if (b.isEmpty()) continue;
+      const existing = groups.get(id);
+      if (existing) existing.box.union(b);
+      else groups.set(id, { id, box: b, size: new THREE.Vector3(), center: new THREE.Vector3(), order: idx++ });
+    }
+    const list = [...groups.values()];
+    if (!list.length) return;
+    for (const g of list) { g.box.getSize(g.size); g.box.getCenter(g.center); }
+
+    // Order by take-apart layer, placing tall enclosures (e.g. PC tower chassis/panels) in the back row (-Z)
+    // so they never block smaller components sitting in front of them on the flat teardown mat.
+    list.sort((a, b) => {
+      const la = this.layerOf.get(a.id) ?? 999;
+      const lb = this.layerOf.get(b.id) ?? 999;
+      return la !== lb ? la - lb : a.order - b.order;
+    });
+    const hs = list.map((g) => g.size.y).sort((a, b) => a - b);
+    const medH = hs[Math.floor(hs.length / 2)] ?? 0;
+    if (medH > 0) {
+      const tall = list.filter((g) => g.size.y > medH * 1.8);
+      const low = list.filter((g) => g.size.y <= medH * 1.8);
+      if (tall.length && low.length) {
+        list.length = 0;
+        list.push(...tall, ...low);
+      }
+    }
+
+    // 2. Pack part groups into tidy rows on the flat horizontal plane with generous spacing between every part.
+    const avgW = list.reduce((s, g) => s + g.size.x, 0) / list.length;
+    const avgD = list.reduce((s, g) => s + g.size.z, 0) / list.length;
+    const maxDim = Math.max(...list.map((g) => Math.max(g.size.x, g.size.z)));
+    const gap = Math.max(Math.max(avgW, avgD) * 0.42, maxDim * 0.2);
+    const cols = Math.max(2, Math.min(4, Math.ceil(Math.sqrt(list.length * 1.15))));
+
+    const rows: typeof list[] = [];
+    for (let i = 0; i < list.length; i += cols) rows.push(list.slice(i, i + cols));
+
+    const rowDims = rows.map((row) => ({
+      w: row.reduce((s, g) => s + g.size.x, 0) + gap * Math.max(0, row.length - 1),
+      d: Math.max(...row.map((g) => g.size.z)),
+    }));
+    const totalD = rowDims.reduce((s, r) => s + r.d, 0) + gap * Math.max(0, rows.length - 1);
+    const maxRowW = Math.max(...rowDims.map((r) => r.w));
+
+    let curZ = -totalD / 2;
+    rows.forEach((row, rIdx) => {
+      const { w: rw, d: rd } = rowDims[rIdx]!;
+      let curX = -rw / 2;
+      const zCenter = curZ + rd / 2;
+      for (const g of row) {
+        const xCenter = curX + g.size.x / 2;
+        this.flatDelta.set(g.id, new THREE.Vector3(
+          xCenter - g.center.x,
+          groundY - g.box.min.y,
+          zCenter - g.center.z,
+        ));
+        this.userOffset.set(g.id, new THREE.Vector3());
+        curX += g.size.x + gap;
+      }
+      curZ += rd + gap;
+    });
+
+    // Gentle upward arc during transit so parts lift out cleanly before settling onto the flat mat.
+    this.arcLift = Math.max(assembledSize.y * 0.5, maxDim * 0.28);
+
+    // 3. Build a clean Archboard-style flat teardown mat underneath the separated parts.
+    const matW = maxRowW + gap * 1.6;
+    const matD = totalD + gap * 1.6;
+    const matY = groundY - Math.max(0.02, maxDim * 0.012);
+    const matGroup = new THREE.Group();
+    this.matSurface = new THREE.MeshBasicMaterial({ color: 0xece8de, transparent: true, opacity: 0, depthWrite: false });
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(matW, matD), this.matSurface);
+    plane.rotation.x = -Math.PI / 2;
+    plane.position.set(0, matY, 0);
+    plane.renderOrder = -2;
+    matGroup.add(plane);
+
+    const borderPts = [
+      new THREE.Vector3(-matW / 2, matY + 0.002, -matD / 2),
+      new THREE.Vector3(matW / 2, matY + 0.002, -matD / 2),
+      new THREE.Vector3(matW / 2, matY + 0.002, matD / 2),
+      new THREE.Vector3(-matW / 2, matY + 0.002, matD / 2),
+    ];
+    this.matBorder = new THREE.LineBasicMaterial({ color: 0x1e1b17, transparent: true, opacity: 0 });
+    matGroup.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(borderPts), this.matBorder));
+
+    // Subtle orthogonal mat grid lines.
+    const step = Math.max(matW, matD) / 14;
+    const gPts: THREE.Vector3[] = [];
+    for (let x = -matW / 2 + step; x < matW / 2 - step * 0.2; x += step) {
+      gPts.push(new THREE.Vector3(x, matY + 0.001, -matD / 2), new THREE.Vector3(x, matY + 0.001, matD / 2));
+    }
+    for (let z = -matD / 2 + step; z < matD / 2 - step * 0.2; z += step) {
+      gPts.push(new THREE.Vector3(-matW / 2, matY + 0.001, z), new THREE.Vector3(matW / 2, matY + 0.001, z));
+    }
+    this.matGrid = new THREE.LineBasicMaterial({ color: 0x1e1b17, transparent: true, opacity: 0 });
+    matGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(gPts), this.matGrid));
+    matGroup.visible = false;
+    this.matGroup = matGroup;
+    this.scene.add(matGroup);
   }
 
   private makeLabel(l: Label) {
@@ -220,12 +460,27 @@ export class Stage {
   /** The column's width at the current size (0 when the labels float beside their parts). */
   private get colW() { return this.column ? Math.min(COLUMN.width, this.host.clientWidth * 0.34) : 0; }
 
-  /** Point the camera at the whole model, taken apart, from the device's own direction, beside the label column. */
+  /** Point the camera at the whole model (covering both assembled and flat-plane teardown), beside the label column. */
   fit() {
     const parts = this.model.parts;
-    parts.forEach((p) => p.position.copy(p.userData.home).addScaledVector(p.userData.lift, this.spread));
-    const sphere = new THREE.Box3().setFromObject(this.model.object).getBoundingSphere(new THREE.Sphere());
-    this.place();
+    const box = new THREE.Box3();
+    if (parts.length) {
+      parts.forEach((p) => p.position.copy(p.userData.home));
+      this.model.object.updateMatrixWorld(true);
+      box.union(new THREE.Box3().setFromObject(this.model.object));
+      parts.forEach((p) => {
+        const fd = this.flatDelta.get(p.userData.id as string);
+        if (fd) p.position.copy(p.userData.home).add(fd);
+        else p.position.copy(p.userData.home).addScaledVector(p.userData.lift, this.spread);
+      });
+      this.model.object.updateMatrixWorld(true);
+      box.union(new THREE.Box3().setFromObject(this.model.object));
+    } else {
+      box.setFromObject(this.model.object);
+    }
+    const sphere = box.getBoundingSphere(new THREE.Sphere());
+    this.fitRadius = Math.max(1, sphere.radius);
+    this.place(true);
     const w = this.host.clientWidth, h = this.host.clientHeight;
     const aspect = w && h ? (w - this.colW) / h : 1;
     const dist = (sphere.radius * this.margin) / Math.sin(THREE.MathUtils.degToRad(this.camera.fov / 2)) / Math.min(1, aspect);
@@ -233,7 +488,7 @@ export class Stage {
     this.camera.position.copy(sphere.center).addScaledVector(this.view, dist);
     this.camera.near = dist / 100; this.camera.far = dist * 10;
     this.camera.updateProjectionMatrix();
-    this.controls.minDistance = dist * 0.25; this.controls.maxDistance = dist * 2.5;
+    this.controls.minDistance = dist * 0.2; this.controls.maxDistance = dist * 2.8;
     this.dirty = true;
   }
 
@@ -256,6 +511,7 @@ export class Stage {
     this.scene.remove(this.model.object);
     this.model = model;
     this.scene.add(model.object);
+    this.computeFlatLayout();
     if (this.sel) this.select(this.sel);
     this.fit();
   }
@@ -281,6 +537,24 @@ export class Stage {
 
   /** Take apart to t (0 together, 1 apart). `play` runs the layer-by-layer sequence; otherwise it jumps (the slider). */
   explode(t: number, play = false) {
+    if (t < 0.9 && this.drag) {
+      this.drag = null;
+      this.controls.enabled = true;
+      this.renderer.domElement.style.cursor = '';
+    }
+    // Putting the device back together smoothly returns any user-dragged parts to their exact assembled slots.
+    if (t <= 0.001) {
+      if (play && !REDUCE && this.t > 0.001) {
+        this.resetOffsetFrom.clear();
+        for (const [id, off] of this.userOffset) this.resetOffsetFrom.set(id, off.clone());
+        this.resettingOffsets = true;
+      } else {
+        for (const off of this.userOffset.values()) off.set(0, 0, 0);
+        this.resettingOffsets = false;
+      }
+    } else {
+      this.resettingOffsets = false;
+    }
     if (play && !REDUCE && Math.abs(t - this.t) > 0.001) {
       this.anim = { from: this.t, to: t, start: performance.now(), ms: playSeconds(this.nLayers) * 1000 * Math.abs(t - this.t) };
     } else { this.anim = null; this.t = t; }
@@ -290,28 +564,68 @@ export class Stage {
   get apart() { return this.anim?.to ?? this.t; }
   get playing() { return !!this.anim; }
 
-  /** Each part at its place for the current t: its layer comes off on its own part of the timeline. */
-  private place() {
+  /** Where the take-apart was last positioned, so idle frames skip recomputing transforms. */
+  private placedT = -1;
+
+  /** Each part at its place for the current t: glides layer-by-layer onto its flat workbench slot + any user drag offset. */
+  private place(force = false) {
+    if (!force && this.placedT === this.t) return;
+    this.placedT = this.t;
+    if (this.matGroup && this.matSurface && this.matBorder && this.matGrid) {
+      const m = clamp01((this.t - 0.04) / 0.35);
+      this.matGroup.visible = m > 0.01;
+      if (m > 0.01) {
+        const paper = token('--sheet') || '#faf8f2';
+        const edge = token('--edge') || '#1e1b17';
+        this.matSurface.color.set(paper);
+        this.matSurface.opacity = 0.65 * m;
+        this.matBorder.color.set(edge);
+        this.matBorder.opacity = 0.42 * m;
+        this.matGrid.color.set(edge);
+        this.matGrid.opacity = 0.1 * m;
+      }
+    }
     for (const p of this.model.parts) {
-      const k = this.layerOf.get(p.userData.id as string);
+      const id = p.userData.id as string;
+      const k = this.layerOf.get(id);
       const g = k === undefined ? this.t : layerProgress(this.t, k, this.nLayers);
       p.userData.prog = g;
-      p.position.copy(p.userData.home).addScaledVector(p.userData.lift, this.spread * g);
+      const fd = this.flatDelta.get(id);
+      if (fd) {
+        p.position.copy(p.userData.home).addScaledVector(fd, g);
+        p.position.y += Math.sin(g * Math.PI) * this.arcLift;
+      } else {
+        p.position.copy(p.userData.home).addScaledVector(p.userData.lift, this.spread * g);
+      }
+      const uo = this.userOffset.get(id);
+      if (uo) p.position.addScaledVector(uo, g);
     }
   }
 
   frame() {
-    if (!this.visible) return;
+    if (!this.visible || document.hidden) return;
     if (this.anim) {
       const u = (performance.now() - this.anim.start) / this.anim.ms;
       this.t = u >= 1 ? this.anim.to : this.anim.from + (this.anim.to - this.anim.from) * u;
-      if (u >= 1) this.anim = null;
+      if (this.resettingOffsets) {
+        const k = Math.max(0, 1 - inOut3(clamp01(u)));
+        for (const [id, startOff] of this.resetOffsetFrom) {
+          this.userOffset.get(id)?.copy(startOff).multiplyScalar(k);
+        }
+      }
+      if (u >= 1) {
+        this.anim = null;
+        if (this.resettingOffsets) {
+          for (const off of this.userOffset.values()) off.set(0, 0, 0);
+          this.resettingOffsets = false;
+        }
+      }
       this.o.onMove?.(this.t);
       this.dirty = true;
     }
-    this.place();
+    this.place(this.dirty);
     if (this.controls.autoRotate || this.rec) this.dirty = true;
-    this.controls.update();
+    if (this.dirty || this.controls.enableDamping) this.controls.update();
     if (!this.dirty) return;
     this.dirty = false;
     this.renderer.render(this.scene, this.camera);
@@ -472,6 +786,19 @@ export class Stage {
     stages.delete(this);
     this.observers.forEach((o) => o.disconnect());
     this.controls.dispose();
+    if (this.matGroup) {
+      this.matGroup.traverse((o) => {
+        const m = o as THREE.Mesh | THREE.Line;
+        if (m.geometry) m.geometry.dispose();
+      });
+      this.matSurface?.dispose(); this.matBorder?.dispose(); this.matGrid?.dispose();
+    }
+    // Free cloned highlight materials and scene references so navigating between 3D models never leaks RAM.
+    this.model.object.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (m.isMesh && m.userData.own) (m.material as THREE.Material).dispose();
+    });
+    this.scene.clear();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
     this.renderer.domElement.remove();
@@ -479,12 +806,12 @@ export class Stage {
   }
 }
 
-/** Render a model once to a picture (the shelf's thumbnails), with one shared renderer. */
+/** Render a model once to a picture (the shelf's thumbnails), with one shared GPU renderer. */
 let shot: THREE.WebGLRenderer | null = null;
 export function snapshot(model: Model, view: [number, number, number], w: number, h: number, apart = 0): string {
   if (!webglAvailable()) return '';
-  shot ??= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
-  shot.setPixelRatio(2); shot.setSize(w, h, false);
+  shot ??= new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  shot.setPixelRatio(1.5); shot.setSize(w, h, false);
   const scene = new THREE.Scene();
   light(scene, shot);
   model.parts.forEach((p) => p.position.copy(p.userData.home).addScaledVector(p.userData.lift, apart));
@@ -495,5 +822,7 @@ export function snapshot(model: Model, view: [number, number, number], w: number
   cam.position.copy(sphere.center).addScaledVector(new THREE.Vector3(...view).normalize(), dist);
   cam.near = dist / 100; cam.far = dist * 10; cam.lookAt(sphere.center); cam.updateProjectionMatrix();
   shot.render(scene, cam);
-  return shot.domElement.toDataURL('image/png');
+  const url = shot.domElement.toDataURL('image/png');
+  scene.clear();
+  return url;
 }

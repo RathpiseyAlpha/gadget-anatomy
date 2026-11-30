@@ -6,7 +6,7 @@ import type { Device, Level, Role } from '../content/types.ts';
 import { href } from '../router.ts';
 import { buildDevice } from '../three/models.ts';
 import { Stage, webglAvailable } from '../three/stage.ts';
-import { credit, esc, NOTE, partCard, pinColor, roleColor, topBar, wireTopBar, type View } from './common.ts';
+import { backLink, credit, esc, NOTE, partCard, pinColor, resolveFrom, roleColor, topBar, wireTopBar, type View } from './common.ts';
 
 // The "how to move it" hint shows until the first drag, once per browser.
 const seenHint = () => { try { return localStorage.getItem('ga-hint') === '1'; } catch { return false; } };
@@ -28,7 +28,7 @@ const ordinal = (n: number) => `${n}${n % 10 === 1 && n !== 11 ? 'st' : n % 10 =
 /** Where an assembly is opened from: the key of the assembly whose parts list it, or null for the device itself. */
 const parentOf = (d: Device, key: string) => d.parts.includes(key) ? null : Object.keys(d.assemblies ?? {}).find((k) => d.assemblies![k]!.parts.includes(key)) ?? null;
 
-export function viewer(root: HTMLElement, deviceId: string, partId: string | null, wantPhoto: boolean, inside: string | null = null): View {
+export function viewer(root: HTMLElement, deviceId: string, partId: string | null, wantPhoto: boolean, inside: string | null = null, from: string | null = null): View {
   const d = deviceById(deviceId);
   if (!d) { location.hash = '#/'; return { dispose() {} }; }
   if (inside && !d.assemblies?.[inside]) inside = null;
@@ -36,6 +36,8 @@ export function viewer(root: HTMLElement, deviceId: string, partId: string | nul
   const lv: Level = inside ? d.assemblies![inside]! : d;
   const up = inside ? parentOf(d, inside) : null, upName = up ? d.assemblies![up]!.name : d.name;
   const path = inside ? [d.name, ...(up ? [d.assemblies![up]!.name] : [])].join(' › ') : (d.product ?? '');
+  const origin = !inside || (inside === 'pc-board' && from === 'lab:storage-drives') ? resolveFrom(from) : null;
+  const crumb = inside ? `Devices › ${path}` : origin ? origin.crumb : 'Devices';
   const gl = webglAvailable();
   let photo = !inside && (wantPhoto || !gl);
   let sel = partId && lv.parts.includes(partId) ? partId : lv.first;
@@ -47,10 +49,13 @@ export function viewer(root: HTMLElement, deviceId: string, partId: string | nul
   const ordered = ROLE_ORDER.flatMap((r: Role) => lv.parts.filter((id) => PARTS[id]!.role === r));
   const list = `<ul>${ordered.map((id) => { const p = PARTS[id]!; return `<li><button type="button" class="pbtn" data-part="${id}" aria-pressed="false"><i class="dot" style="--c: ${roleColor(p.role)}"></i><span class="pname">${esc(p.name)}</span><span class="prole">${ROLES[p.role].short}</span></button></li>`; }).join('')}</ul>`;
 
-  const back = inside ? `<a class="btn btn--sm" href="${href({ view: 'device', device: d.id, part: inside, photo: false, in: up })}" id="upLink">Back to the ${esc(inText(upName))}</a>` : '';
-  const actions = `${back}${phone && !inside ? `<a class="btn btn--sm btn--ghost" href="${href({ view: 'compare', part: sel })}" id="cmpLink">Compare phones</a>` : ''}
-    ${inside ? '' : `<a class="btn btn--sm btn--ghost" href="${href({ view: 'show', device: d.id, part: sel })}" id="showLink">Present</a>`}`;
-  root.innerHTML = `${topBar(`<h1 class="title">${esc(lv.name)}<small>${esc(path)}</small></h1>`, actions)}
+  const back = inside && !origin
+    ? backLink(href({ view: 'device', device: d.id, part: inside, photo: false, in: up, from: from ?? undefined }), `Back to the ${inText(upName)}`, 'upLink', true)
+    : origin
+      ? backLink(origin.href, origin.label, inside ? 'upLink' : undefined, Boolean(inside))
+      : backLink(href({ view: 'shelf', section: 'devices' }), 'Back to Devices');
+  const actions = `${back}${inside ? '' : `<a class="btn btn--sm btn--ghost" href="${href({ view: 'show', device: d.id, part: sel })}" id="showLink">Present</a>`}`;
+  root.innerHTML = `${topBar(`<h1 class="title">${esc(lv.name)}<small>${esc(path)}</small></h1>`, actions, false, crumb)}
   <main class="viewer" id="main" tabindex="-1">
     <nav class="plist" aria-label="Parts of the ${esc(lv.name)}">${list}</nav>
     <section class="stage-wrap" aria-label="The ${esc(lv.name)}">
@@ -79,17 +84,17 @@ export function viewer(root: HTMLElement, deviceId: string, partId: string | nul
     root.querySelectorAll<HTMLElement>('[data-part]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.part === id)));
     // A part that is an assembly opens into its own level.
     const sub = d!.assemblies?.[id];
-    const open = sub ? `<a class="btn btn--sm btn--primary" href="${href({ view: 'device', device: d!.id, part: sub.first, photo: false, in: id })}" id="openLink">Open the ${esc(inText(sub.name))}</a>` : '';
+    const open = sub ? `<a class="btn btn--sm btn--primary" href="${href({ view: 'device', device: d!.id, part: sub.first, photo: false, in: id, from: from ?? undefined })}" id="openLink">Open the ${esc(inText(sub.name))}</a>` : '';
     // Only for parts both phones have (the Galaxy has no Taptic Engine of its own in this model).
     const both = phone && deviceById(other)!.parts.includes(id);
-    const extra = open + (both ? `<a class="btn btn--sm" href="${href({ view: 'device', device: other, part: id, photo })}">See it in the ${esc(deviceById(other)!.name)}</a>` : '');
+    const cycle = d!.id === 'laser' && !inside && (id === 'ls-toner' || id === 'ls-fuser') ? `<a class="btn btn--sm" href="laser-cycle.html">See drum and fuser cycle</a>` : '';
+    const extra = open + cycle + (both ? `<a class="btn btn--sm" href="${href({ view: 'device', device: other, part: id, photo })}">See it in the ${esc(deviceById(other)!.name)}</a>` : '');
     const k = lv.layers.findIndex((l) => l.includes(id)), n = lv.layers.length;
     const approx = PARTS[id]!.size?.text === 'approximate' ? '; its place is approximate' : '';
     const order = k < 0 ? '' : `<div><dt>Order</dt><dd>${ordinal(k + 1)} of ${n} to come off in the 3D model${approx}</dd></div>`;
-    card.innerHTML = partCard(id, extra, d!.partPhotos?.[id], order, d!.partFacts?.[id]) + NOTE;
+    card.innerHTML = partCard(id, extra, d!.partPhotos?.[id], order, d!.partFacts?.[id], d!.id) + NOTE;
     stage?.select(id);
-    history.replaceState(null, '', href({ view: 'device', device: d!.id, part: id, photo, in: inside }));
-    const cmp = root.querySelector<HTMLAnchorElement>('#cmpLink'); if (cmp) cmp.href = href({ view: 'compare', part: id });
+    history.replaceState(null, '', href({ view: 'device', device: d!.id, part: id, photo, in: inside, from: from ?? undefined }));
     const showLink = root.querySelector<HTMLAnchorElement>('#showLink'); if (showLink) showLink.href = href({ view: 'show', device: d!.id, part: id });
     if (focus) root.querySelector<HTMLElement>(`.plist [data-part="${id}"]`)?.focus();
   }
@@ -121,7 +126,7 @@ export function viewer(root: HTMLElement, deviceId: string, partId: string | nul
       // The first time the model opens it comes apart once, layer by layer; after that it stays where it was left.
       setApart(opened ? Number(range.value) : 1, !opened);
       opened = true;
-      hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to turn · pinch to zoom · tap a part' : 'Drag to turn · scroll to zoom · click a part';
+      hint.textContent = matchMedia('(pointer: coarse)').matches ? 'Drag space to turn · drag a part to move · pinch to zoom' : 'Drag space to turn · drag a part to move · scroll to zoom';
       hint.hidden = seenHint();
       stageEl.addEventListener('pointerdown', () => { hint.hidden = true; markHint(); }, { once: true });
     } else {

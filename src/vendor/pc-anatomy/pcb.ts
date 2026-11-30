@@ -83,15 +83,15 @@ function rng(seed: number) {
 
 const cache = new Map<string, T.CanvasTexture>();
 
-/** Millimetre-registered artwork for the reference ATX board. */
+/** Millimetre-registered artwork for the reference ATX board (Gadget Anatomy: 4 px/mm for 4× lower GPU VRAM). */
 function motherboardTexture() {
   const canvas = document.createElement('canvas');
-  canvas.width = 1952;
-  canvas.height = 2440;
+  canvas.width = 976;
+  canvas.height = 1220;
   const c = canvas.getContext('2d')!;
   c.fillStyle = '#121416';
   c.fillRect(0, 0, canvas.width, canvas.height);
-  c.scale(8, 8);
+  c.scale(4, 4);
   c.translate(122, 152.5);
   const rand = rng(9137);
   c.lineWidth = 0.14;
@@ -189,8 +189,9 @@ export function pcbTexture(variant: BoardVariant = 'motherboard') {
 
 function genericPcbTexture(variant: BoardVariant) {
   const wide = variant === 'memory' || variant === 'storage';
-  const W = wide || variant === 'graphics' ? 2048 : 1536,
-    H = wide ? 512 : variant === 'graphics' ? 1024 : 1536;
+  // Gadget Anatomy: halved canvas dimensions for 75% lower GPU VRAM and faster load.
+  const W = wide || variant === 'graphics' ? 1024 : 768,
+    H = wide ? 256 : variant === 'graphics' ? 512 : 768;
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;

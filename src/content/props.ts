@@ -28,8 +28,6 @@ export interface Placed {
   turn?: number;
   /** Height it stands at (on a desk, a table, a wall), in the board's units; the furniture is scenery. */
   y?: number;
-  /** Drawn this many times larger than its real size, so a small thing can still be seen in a room (rooms only). */
-  enlarge?: number;
 }
 
 /** A room (network scenes at real size, in centimetres): a floor, and walls the view can see past. */

@@ -1,8 +1,12 @@
 # Plan: Software scenes from real life (no analogies)
 
-- **Status:** `BUILT IN THE APP` (2026-11-30): Scene 1 and the memory step of Scene 2 at `#/learn/software/<step>`, the
-  install at `#/learn/install/<step>`, the home page organised by topic (SPEC 15, decisions 21 and 22). Scenes 3 to 7 not
-  built yet. The trial pages in `design/` are kept as the record of the review rounds (section 6).
+- **Status:** `PART 1 SLICE + PART 2 (SCENES 5–7) BUILT IN THE APP` (2026-12-01): Scene 1 and the memory step of Scene 2
+  at `#/learn/software/<step>`, the install at `#/learn/install/<step>`, **Part 2 (Scenes 5, 6 and 7: Desktop vs Mobile
+  OS, four app formats + Turn off Wi-Fi, five software licences + Jump past trial / Show source code, and the 10-kind
+  interactive application checklist) at `#/learn/software-types/<step>`** (retiring `src/three/software-boards.ts` and
+  redirecting `#/lab/sw-apps`), and the home page organised by topic (SPEC 15, decisions 21 and 22). Remaining Part 1
+  steps (Scene 2 steps 1, 3–7, Scene 3, Scene 4) not built yet. The trial pages in `design/` are kept as the record of
+  the review rounds (section 6).
 - **Topic:** Software: how software runs a computer, and the kinds, formats, licences and jobs of applications. General
   use: no course name or week number appears in the app.
 - **Target project:** `gadget-anatomy`, replacing the boards behind `#/lab/sw-os` and `#/lab/sw-apps`.

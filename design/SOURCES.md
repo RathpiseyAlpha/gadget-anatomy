@@ -50,6 +50,17 @@ laptop, chip sizes, the DIMM notch position, slot lengths, the graphics card, pa
 iPhone, Apple, Galaxy, Samsung, IdeaPad, Lenovo and iFixit are their owners' trademarks, used only to name the devices
 and the photos' source. No logos are drawn on our models. Not affiliated with any of them.
 
+## Software licences (2D software scenes, SPEC decision 21)
+
+Checked 2026-12-01 for Scene 6 ("Which video editor?"):
+
+| Software | Licence / status | Source |
+|---|---|---|
+| SQLite | Dedicated to the public domain by its authors (no copyright claimed) | [SQLite Copyright](https://www.sqlite.org/copyright.html) |
+| Shotcut | GNU General Public License v3.0 or later (GPLv3+); copyrighted open source | [mltframework/shotcut on GitHub](https://github.com/mltframework/shotcut) |
+| DaVinci Resolve (free version) | Proprietary closed-source freeware (free with no time limit under Blackmagic Design's EULA) | [Blackmagic Design: DaVinci Resolve](https://www.blackmagicdesign.com/products/davinciresolve) |
+| VLC media player | GNU General Public License v2.0 or later (open source, not freeware) | [VideoLAN: VLC](https://www.videolan.org/vlc/) |
+
 ## Code
 
 - Three.js 0.170.0 (MIT), with its OrbitControls and RoundedBoxGeometry add-ons, from cdn.jsdelivr.net on the design page.
@@ -83,3 +94,9 @@ wall cabinet (60 × 50 × 45 cm), a 55-inch TV, a home router, a 6.1-inch phone,
 SO-DIMM (about 70 × 30 mm). Buildings, the cable ship and the sea things are not to scale. In the rooms, cables are
 drawn thicker than real (about 3 cm across) so they can be seen, and small things on the desk are drawn larger
 (`enlarge` in `src/content/scenes.ts`).
+
+### Physical references for room and inspection views
+
+- Storage workbench dimensions use the [Seagate Exos 3.5-inch drive](https://www.seagate.com/files/www-content/datasheets/pdfs/exos-7-e8-data-sheet-DS1957-1-1709-GB-en_GB.pdf), [Kingston 2.5-inch SATA SSD](https://www.kingston.com/en/ssd/a400-solid-state-drive/), [Kingston M.2 2280 form factor](https://www.kingston.com/en/ssd/ssd-faq), and the [SD Association full-size card](https://www.sdcard.org/ja/developers-2/sd-standard-overview/capacity-sd-sdhc-sdxc-sduc/).
+- The 64-bit register example uses the [Intel architecture manual](https://cdrdv2-public.intel.com/812382/253665-sdm-vol-1.pdf).
+- Mixed-scale maps use square-root compression with a minimum symbol size. Ship length, cable diameter, and antenna length are based on the [Orange Marine vessel sheet](https://marine.orange.com/wp-content/uploads/sites/17/2025/03/pierre-de-fermat_en.pdf), [Nexans 34 mm armoured cable range](https://www.nexans.se/en/products/Telecom---LAN---security/Fibre-optic-cables/Submarine-cables/Underwater-536929515.html), and [CommScope panel-antenna size guide](https://es.commscope.com/globalassets/digizuite/2098-bsa-model-number-guide-tp-102449.pdf). The 3D models show representative equipment. The cable sample enlarges the exposed fibres for visibility.

@@ -4,17 +4,17 @@ A free, standalone web app for anyone who wants to know how their devices work, 
 (iPhone, Android phone, laptop, gaming laptop, PC, router) in 3D that come apart, and journeys that follow everyday actions out to the
 internet (SPEC.md). Owner: Heng Rathpisey. Repository: https://github.com/RathpiseyAlpha/gadget-anatomy.
 Status: **M1, M2, M3 (Legion 5, iPhone 13 Pro, Desktop PC, Inkjet & Laser printers at depth 2), M7 (9 journeys, 6 network
-scenes with real rooms and furniture), 2D software/install lessons (`#/learn/software`, `#/learn/install`, SPEC decision
-21) and topic-organised home (`#/t/<topic>`, SPEC decision 22) are built.** The story film (`ict-story-ep1.html`) has
-been removed. **Active branch (`revise/realistic-3d-labs-and-nav`, SPEC Section 16 Decisions 23–24):** rebuild all seven
-3D labs in realistic 1:1 cm rooms with `office-desk.glb` and `school-chair.glb`, enforce one-screen fit and zero
-analogies, and unify breadcrumbs, explicit verb-led `Back to <Parent>` navigation, and decluttered top bars across every
-page. `design/` holds the design page, plans (`design/realistic-3d-labs-and-nav-plan.md`,
-`design/software-illustration-plan.md`) and tokens, copied to `src/styles/tokens.css`.
+scenes with real rooms and furniture), 2D software/types/install lessons (`#/learn/software`, `#/learn/software-types`,
+`#/learn/install`, SPEC decision 21), topic-organised home (`#/t/<topic>`, SPEC decision 22), and realistic 1:1 cm 3D
+lab rooms + unified Back navigation (SPEC Section 16 Decisions 23–24) are built.** The story film (`ict-story-ep1.html`)
+and retired 3D software boards (`src/three/software-boards.ts`) have been removed. `design/` holds the design page,
+plans (`design/realistic-3d-labs-and-nav-plan.md`, `design/software-illustration-plan.md`) and tokens, copied to
+`src/styles/tokens.css`.
 
-Software lessons and the home page's topics (SPEC 15, decisions 21 and 22): words in `src/content/learn.ts` and
-`src/content/topics.ts`, 2D drawing in `src/ui/learn-kit.ts`, `learn-software.ts`, `learn-install.ts` (SVG classes start
-with `s-`, page classes with `lr-`), routes `#/learn/<page>/<step>` and `#/t/<topic>`.
+Software lessons and the home page's topics (SPEC 15, decisions 21 and 22): words in `src/content/learn.ts`,
+`src/content/learn-types.ts` and `src/content/topics.ts`, 2D drawing in `src/ui/learn-kit.ts`, `learn-software.ts`,
+`learn-software-types.ts`, `learn-install.ts` (SVG classes start with `s-`, page classes with `lr-`), routes
+`#/learn/<page>/<step>` and `#/t/<topic>`.
 
 Code: `src/content/` (typed data: roles, parts, devices, photos; wording is changed there only), `src/three/models.ts`
 (every 3D model, built in code in millimetres), `src/three/stage.ts` (the viewer: fit, turn, labels, picking, take

@@ -7,18 +7,20 @@ import { buildCPU, buildDevice, buildRAM, type Model } from '../three/models.ts'
 import { Stage, webglAvailable } from '../three/stage.ts';
 import { MODELS } from '../three/assets.ts';
 import * as THREE from 'three';
-import { chip, credit, esc, FOOT, NOTE, partCard, pinColor, roleColor, topBar, wireTopBar, type View } from './common.ts';
+import { backLink, chip, credit, esc, FOOT, NOTE, partCard, pinColor, resolveFrom, roleColor, topBar, wireTopBar, type View } from './common.ts';
 import { photoMap, stageLabels } from './viewer.ts';
 
 // ---------------- Two phones, same parts
-export function compare(root: HTMLElement, partId: string | null): View {
+export function compare(root: HTMLElement, partId: string | null, from: string | null = null): View {
   const a = deviceById('iphone')!, b = deviceById('galaxy')!;
   let sel = partId && a.parts.includes(partId) ? partId : 'phone-battery';
-  root.innerHTML = `${topBar('<h1 class="title">Two phones, same parts<small>Different makers, the same anatomy</small></h1>')}
+  const origin = resolveFrom(from);
+  const back = origin ? backLink(origin.href, origin.label) : backLink(href({ view: 'shelf', section: 'devices' }), 'Back to Devices');
+  root.innerHTML = `${topBar('<h1 class="title">Two phones, same parts<small>Different makers, the same anatomy</small></h1>', back, false, 'Devices')}
   <main class="compare" id="main" tabindex="-1">
     <section class="cmp-main" aria-label="The two phones, taken apart">
       <div class="cmp-grid">
-        ${[a, b].map((d) => `<figure class="cmp">${photoMap(d, 'c')}<figcaption><b><a href="${href({ view: 'device', device: d.id, part: null, photo: false })}">${esc(d.product ?? d.name)}</a></b><span>${credit(d.photo!)}</span></figcaption></figure>`).join('')}
+        ${[a, b].map((d) => `<figure class="cmp">${photoMap(d, 'c')}<figcaption><b><a href="${href({ view: 'device', device: d.id, part: null, photo: false, from: `compare:${sel}` })}">${esc(d.product ?? d.name)}</a></b><span>${credit(d.photo!)}</span></figcaption></figure>`).join('')}
       </div>
       <nav class="legend" aria-label="Parts in both phones">${a.photo!.pins.map((p, i) =>
         `<button type="button" data-group="c" data-part="${p.part}" aria-pressed="false" style="--c: ${pinColor(PARTS[p.part]!.role)}"><span class="num">${i + 1}</span>${esc(PARTS[p.part]!.name)}</button>`).join('')}</nav>
@@ -30,8 +32,8 @@ export function compare(root: HTMLElement, partId: string | null): View {
   const select = (id: string) => {
     sel = id;
     root.querySelectorAll<HTMLElement>('[data-part]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.part === id)));
-    card.innerHTML = partCard(id, `<a class="btn btn--sm" href="${href({ view: 'device', device: 'iphone', part: id, photo: false })}">Open the iPhone in 3D</a><a class="btn btn--sm" href="${href({ view: 'device', device: 'galaxy', part: id, photo: false })}">Open the Galaxy in 3D</a>`) + NOTE;
-    history.replaceState(null, '', href({ view: 'compare', part: id }));
+    card.innerHTML = partCard(id, `<a class="btn btn--sm" href="${href({ view: 'device', device: 'iphone', part: id, photo: false, from: `compare:${id}` })}">Open the iPhone in 3D</a><a class="btn btn--sm" href="${href({ view: 'device', device: 'galaxy', part: id, photo: false, from: `compare:${id}` })}">Open the Galaxy in 3D</a>`) + NOTE;
+    history.replaceState(null, '', href({ view: 'compare', part: id, from: from ?? undefined }));
   };
   root.querySelectorAll<HTMLElement>('[data-part]').forEach((x) => x.addEventListener('click', () => select(x.dataset.part!)));
   select(sel);
@@ -39,7 +41,7 @@ export function compare(root: HTMLElement, partId: string | null): View {
 }
 
 // ---------------- One part up close
-export function closeup(root: HTMLElement, partId: string): View {
+export function closeup(root: HTMLElement, partId: string, from: string | null = null): View {
   const p = PARTS[partId];
   if (!p?.closeup) { location.hash = '#/'; return { dispose() {} }; }
   const group = p.closeup === 'cpu' ? buildCPU() : buildRAM(p.closeup);
@@ -48,8 +50,12 @@ export function closeup(root: HTMLElement, partId: string): View {
     : p.closeup === 'sodimm' ? [['Length', 'about 67.6 mm'], ['Desktop RAM (DIMM) length', '133.35 mm']]
     : [['Size', '45 × 37.5 mm'], ['Socket', 'Intel LGA 1700']];
   const src = p.closeup === 'cpu' ? 'Wikipedia "LGA 1700". The metal lid\'s size is approximate.' : 'Wikipedia "DIMM", citing JEDEC MO-309E. Chip sizes, the laptop stick\'s height and the notch positions are approximate.';
-  const back = DEVICES.find((d) => d.parts.includes(partId))!;
-  root.innerHTML = `${topBar(`<h1 class="title">${esc(p.name)} up close<small>${esc(back.name)}</small></h1>`)}
+  const origin = resolveFrom(from);
+  const backDev = DEVICES.find((d) => d.parts.includes(partId))!;
+  const backUrl = origin ? origin.href : href({ view: 'device', device: backDev.id, part: partId, photo: false });
+  const backText = origin ? origin.label : `Back to the ${backDev.name}`;
+  const crumb = origin ? `Devices › ${origin.crumb}` : `Devices › ${backDev.name}`;
+  root.innerHTML = `${topBar(`<h1 class="title">${esc(p.name)} up close<small>${esc(backDev.name)}</small></h1>`, backLink(backUrl, backText), false, crumb)}
   <main class="closeup" id="main" tabindex="-1">
     <div class="stage" id="stage"></div>
     <aside class="side"><div>
@@ -58,7 +64,6 @@ export function closeup(root: HTMLElement, partId: string): View {
       <p class="what">${esc(p.plain)}</p>
       <dl class="measure">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <p class="src">Sizes: ${esc(src)}</p>
-      <a class="btn btn--sm" href="${href({ view: 'device', device: back.id, part: partId, photo: false })}">Back to the ${esc(back.name)}</a>
       ${NOTE}
     </div></aside>
   </main>`;
@@ -69,7 +74,7 @@ export function closeup(root: HTMLElement, partId: string): View {
     const object = new THREE.Group(); object.add(group);
     const model: Model = { object, parts: [] };
     const labels = (group.userData.labels as { text: string; note?: string; at: [number, number, number]; below?: boolean }[]).map((l) => ({ ...l, color: roleColor(p.role) }));
-    stage = new Stage(host, { model, view: p.closeup === 'cpu' ? [0.5, 0.9, 1] : [0.2, 0.3, 1], labels, name: `3D model of ${p.name}, turning slowly, with its pieces labelled.`, margin: 1.25 });
+    stage = new Stage(host, { model, view: p.closeup === 'cpu' ? [0.5, 0.9, 1] : [0.2, 0.3, 1], labels, turn: true, name: `3D model of ${p.name}, turning slowly, with its pieces labelled.`, margin: 1.25 });
   } else host.innerHTML = '<p class="nogl">This browser cannot draw 3D. The photo and the sizes are beside this space.</p>';
   return { dispose: () => stage?.dispose() };
 }
@@ -144,7 +149,7 @@ export function projector(root: HTMLElement, deviceId: string, partId: string | 
 export function credits(root: HTMLElement): View {
   const sizes = [...DEVICES.map((d) => [d.product ?? d.name, d.size.text, d.size.source]), ...ALL_PARTS.filter((p) => p.size && p.size.text !== 'approximate').map((p) => [p.name, p.size!.text, p.size!.source])];
   const seen = new Set<string>(), sizeRows = sizes.filter(([n, t]) => { const k = `${n}|${t}`; if (seen.has(k)) return false; seen.add(k); return true; });
-  root.innerHTML = `${topBar('<h1 class="title">Photos, sizes and licences</h1>')}
+  root.innerHTML = `${topBar('<h1 class="title">Photos, sizes and licences</h1>', backLink('#/', 'Back to Home'), false, 'Gadget Anatomy')}
   <main class="credits" id="main" tabindex="-1">
     <section><h2>Photos</h2>
       <p>The teardown photos are from <a href="https://www.ifixit.com" target="_blank" rel="noopener">iFixit</a>, licensed <a href="${LICENCE_URL['CC BY-NC-SA 3.0']}" target="_blank" rel="noopener">CC BY-NC-SA 3.0</a>: they may be shared with credit, not for commercial use. That is why Gadget Anatomy is free and has no ads. The other photos are from Wikimedia Commons, each under its own licence.</p>
@@ -156,7 +161,7 @@ export function credits(root: HTMLElement): View {
     </section>
     <section><h2>Names and logos</h2>
       <p>iPhone, Apple, Galaxy, Samsung, IdeaPad, Lenovo and iFixit are their owners' trademarks, used only to name the devices and the photos' source. No logos are drawn on the models. Gadget Anatomy is not affiliated with any of them.</p></section>
-    <section><h2>Reused 3D models</h2><p>The gaming laptop's 3D models (the Lenovo Legion 5 and its board, cooling, battery, screen, storage and memory) are from <a href="https://github.com/Yoosseph/pc-anatomy" target="_blank" rel="noopener">PC Anatomy</a> by Yoseph, used under the <a href="licences/pc-anatomy-LICENSE.txt" target="_blank" rel="noopener">MIT licence</a> (© 2026 Yoseph), with the brand marks removed and our own take-apart. The part texts are ours, written from PC Anatomy's descriptions, and keep its sources: Lenovo's specifications and maintenance manual.</p><p>The furniture on the journey and network maps is free from <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>, with smaller textures: ${Object.values(MODELS).map((m) => `<a href="${m.page}" target="_blank" rel="noopener">${esc(m.title)}</a> by ${esc(m.author)}`).join(', ')}. The computers, network equipment, parts, buildings and the sea are built in code from typical sizes.</p></section>
+    <section><h2>Reused 3D models</h2><p>The gaming laptop (Lenovo Legion 5 and its board, cooling, battery, screen, storage and memory) and desktop PC (ATX mid-tower and its motherboard, graphics card, CPU cooler, power supply, RAM, NVMe SSD, 2.5-inch SSD and case fan) 3D models are from <a href="https://github.com/Yoosseph/pc-anatomy" target="_blank" rel="noopener">PC Anatomy</a> by Yoseph, used under the <a href="licences/pc-anatomy-LICENSE.txt" target="_blank" rel="noopener">MIT licence</a> (© 2026 Yoseph), with brand marks removed and our own take-apart. The part texts are ours, written from PC Anatomy's descriptions, and keep its sources.</p><p>The furniture on the journey and network maps is free from <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> under <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0</a>, with smaller textures: ${Object.values(MODELS).map((m) => `<a href="${m.page}" target="_blank" rel="noopener">${esc(m.title)}</a> by ${esc(m.author)}`).join(', ')}. The computers, network equipment, parts, buildings and the sea are built in code from typical sizes.</p></section>
     <section><h2>Code</h2><p>Built with <a href="https://threejs.org" target="_blank" rel="noopener">three.js</a> (MIT licence). The way the models come apart, one layer at a time with a numbered label column, follows Artem Novitckii's <a href="https://github.com/artemnovitckii/claude-animation-skills" target="_blank" rel="noopener">/breakdown animation skill</a> (MIT licence). Fonts: IBM Plex Sans and JetBrains Mono (SIL Open Font License). The journey and network maps keep the grid floor and view controls of Archboard, the same author's system design editor. Source on <a href="https://github.com/RathpiseyAlpha/gadget-anatomy" target="_blank" rel="noopener">GitHub</a>.</p></section>
   </main>${FOOT}`;
   wireTopBar(root);

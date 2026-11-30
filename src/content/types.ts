@@ -51,7 +51,7 @@ export type Topic = 'Input and output' | 'Processing' | 'Memory and storage' | '
 export interface Pin { part: string; x: number; y: number }
 
 export interface Device {
-  id: 'iphone' | 'galaxy' | 'laptop' | 'legion' | 'pc' | 'router';
+  id: 'iphone' | 'galaxy' | 'laptop' | 'legion' | 'pc' | 'router' | 'printer' | 'laser';
   name: string;
   /** The real product this model follows, if any. */
   product?: string;

@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install an OS · 2D trial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Trial page (2026-11-30): every step of installing an operating system (Windows 11) on Dara's new laptop, from
+   downloading the disk image, through making a bootable USB stick with Rufus, to the desktop. It expands Scene 1,
+   step 1.2 of design/software-illustration-plan.md and uses the same frame as software-scenes-2d.html (copied, not
+   shared: both are throwaway trials). Screens are drawn in our own look; the words on them are the real ones only where
+   a source gives them (Rufus's own text file, Microsoft's download page, the setup guides listed in the plan).
+   Colours come from tokens.css, except people (neutral greys) and the pictures of real screens. */
+:root {
+  --p-skin: var(--sheet); --p-hair: #2E2622;
+  --p-dara: #B9B1A6; --p-dara-far: #A39A8E; --p-dara-legs: #4B4640; --p-dara-legs-far: #3D3934;
+  --p-tech: #7E858C; --p-tech-far: #6B7177; --p-tech-legs: #3A3F45; --p-tech-legs-far: #2F3338;
+  --sky-day: #CFE3F2; --sky-night: #1D2740; --gold: #C9A447; --metal: #A7ADB3; --lamp: rgba(255, 214, 120, .30);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --p-dara: #8A8277; --p-dara-far: #746D63; --p-dara-legs: #57514A; --p-dara-legs-far: #49443E;
+    --p-tech: #5E656C; --p-tech-far: #50565C; --p-tech-legs: #43484E; --p-tech-legs-far: #383C41;
+    --sky-day: #3A5670; --lamp: rgba(255, 214, 120, .18);
+  }
+}
+:root[data-theme="dark"] {
+  --p-dara: #8A8277; --p-dara-far: #746D63; --p-dara-legs: #57514A; --p-dara-legs-far: #49443E;
+  --p-tech: #5E656C; --p-tech-far: #50565C; --p-tech-legs: #43484E; --p-tech-legs-far: #383C41;
+  --sky-day: #3A5670; --lamp: rgba(255, 214, 120, .18);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: var(--t-body); height: 100vh; display: flex; flex-direction: column; }
+:focus-visible { outline: 3px solid var(--marker-strong); outline-offset: 2px; }
+h1, h2, p { margin: 0; }
+
+.top { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 8px 16px; border-bottom: var(--bw) solid var(--edge); background: var(--sheet); }
+.brand { font: 800 16px/20px var(--font-mono); white-space: nowrap; }
+.top h1 { font: 700 15px/20px var(--font-mono); }
+.top h1 small { display: block; font: var(--t-hint); color: var(--muted); }
+.trial { font: 700 12px/16px var(--font-mono); padding: 3px 10px; border-radius: var(--r-chip); border: var(--bw-fine) solid var(--edge); background: var(--warn-soft); color: var(--warn); }
+.spacer { flex: 1; }
+.ctl { display: inline-flex; align-items: center; gap: 8px; font: var(--t-small); color: var(--muted); }
+.seg { display: inline-flex; gap: 3px; padding: 3px; border: var(--bw) solid var(--edge); border-radius: 10px; background: var(--sheet); box-shadow: var(--pop-sm); }
+.seg button { font: var(--t-ui); border: var(--bw) solid transparent; border-radius: 7px; background: transparent; color: var(--ink); padding: 4px 12px; min-height: 44px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--marker); color: var(--marker-ink); border-color: var(--edge); font-weight: 700; }
+
+.ribbon { display: flex; gap: 8px; padding: 8px 16px 0; margin: 0; list-style: none; flex-wrap: wrap; }
+.ribbon li { font: 600 13px/18px var(--font-mono); padding: 6px 12px; border: var(--bw-fine) solid var(--edge); border-radius: var(--r-chip); background: var(--sheet); color: var(--ink); }
+.ribbon li[aria-current="step"] { background: var(--marker); color: var(--marker-ink); }
+.ribbon li.off { border-style: dashed; color: var(--muted); background: transparent; }
+
+.stage-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 16px; padding: 10px 16px 14px; }
+.board { min-height: 0; min-width: 0; border: var(--bw) solid var(--edge); border-radius: var(--r-panel); background: var(--stage); box-shadow: var(--pop); padding: 6px; display: flex; }
+.board svg { width: 100%; height: 100%; display: block; }
+.card { min-height: 0; border: var(--bw) solid var(--edge); border-radius: var(--r-panel); background: var(--sheet); box-shadow: var(--pop); padding: 12px 18px; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.card .count { font: var(--t-hint); color: var(--muted); }
+.card h2 { font: 700 20px/26px var(--font-mono); }
+.card .what { font: var(--t-body-sm); }
+.card .example { font: var(--t-body-sm); color: var(--muted); }
+.hook { font: 400 15px/22px var(--font-prose); padding: 6px 10px; border-left: 4px solid var(--marker-strong); background: var(--marker-soft); border-radius: 6px; }
+.hook b { display: block; font-weight: 700; }
+.words { margin: 0; display: grid; gap: 3px; font: 400 14px/20px var(--font-prose); }
+.words div { padding-left: 10px; border-left: 2px solid var(--line); }
+.words dt { display: inline; font-weight: 700; }
+.words dd { display: inline; margin: 0; }
+.words dt::after { content: ": "; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls:empty { display: none; }
+.btn { font: var(--t-ui); display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; white-space: nowrap;
+  border: var(--bw) solid var(--edge); border-radius: var(--r-control); background: var(--sheet); color: var(--ink); box-shadow: var(--pop-sm); cursor: pointer;
+  transition: transform var(--dur-press) var(--ease), box-shadow var(--dur-press) var(--ease); }
+.btn:hover:not(:disabled) { transform: var(--lift); box-shadow: var(--pop); }
+.btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+.btn[aria-pressed="true"] { background: var(--bad-soft); }
+a.btn { text-decoration: none; }
+.btn--primary { background: var(--marker); color: var(--marker-ink); font-weight: 700; }
+.readout { font: 400 15px/22px var(--font-prose); padding: 6px 10px; border-radius: 8px; background: var(--sunken); }
+.readout:empty { display: none; }
+.readout[data-warn="1"] { background: var(--warn-soft); }
+#check { position: fixed; left: 4px; bottom: 4px; font: 700 12px/16px var(--font-mono); background: #000; color: #0f0; padding: 2px 6px; z-index: 9; }
+.nav { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+.dots { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.dots button { font: 600 13px/1 var(--font-mono); min-width: 44px; min-height: 44px; border-radius: var(--r-control); border: var(--bw-fine) solid var(--edge); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.dots button[aria-current="step"] { background: var(--marker); color: var(--marker-ink); font-weight: 800; }
+.note { font: var(--t-hint); color: var(--muted); }
+
+/* the picture */
+.panel { fill: var(--sheet); stroke: var(--edge); stroke-width: 2; }
+.panel-drop { fill: var(--drop); }
+.ph { font: 700 13px var(--font-mono); fill: var(--ink); }
+.ph-hint { font: 500 12px var(--font-mono); fill: var(--muted); }
+.lbl { font: 700 12px var(--font-mono); fill: var(--ink); }
+.lbl-dim { font: 700 12px var(--font-mono); fill: var(--muted); }
+.seg-t { font: 600 12px var(--font-prose); fill: var(--ink); }
+.row-t { font: 600 12.5px var(--font-prose); fill: var(--ink); }
+.row-t.dim, .seg-t.dim { fill: var(--muted); }
+.seg-t.warn { fill: var(--warn); }
+.pct { font: 800 13px var(--font-mono); fill: var(--ink); }
+.pct.hot { fill: var(--warn); }
+.val { font: 500 13px var(--font-prose); fill: var(--ink); }
+.ink { stroke: var(--edge); }
+.flow { fill: none; stroke: var(--path); stroke-width: 2; }
+.flow.looks { stroke-dasharray: 2 4; }
+.chev { fill: none; stroke: var(--path); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dot { fill: var(--path); }
+.pill { fill: var(--sheet); stroke: var(--path); stroke-width: 1.5; }
+.pill-t { font: 700 12px var(--font-mono); fill: var(--path); }
+.leader { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.link { fill: none; stroke: var(--marker-strong); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.link-dot { fill: var(--marker-strong); }
+.link-t { font: 700 12px var(--font-mono); fill: var(--marker-text); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; }
+.cursor { animation: blink 1s steps(1) infinite; }
+@keyframes run { to { stroke-dashoffset: -24; } }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flow, .cursor { animation: none; } .btn { transition: none; } }
+
+@media (max-width: 767px) {
+  body { height: auto; }
+  .stage-wrap { grid-template-columns: minmax(0, 1fr); }
+  .board svg { height: auto; }
+  .nav { flex-wrap: wrap; }
+  .dots { order: -1; flex-basis: 100%; justify-content: flex-start; flex-wrap: wrap; }
+}
+.ribbon button { font: 600 13px/18px var(--font-mono); min-height: 44px; padding: 6px 14px; border: var(--bw-fine) solid var(--edge); border-radius: var(--r-chip); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.ribbon button[aria-current="step"] { background: var(--marker); color: var(--marker-ink); }
+.ribbon li { padding: 0; border: 0; background: none; }
+.row-t.hot { font-weight: 700; }
+.box-row { font: 500 12px var(--font-prose); fill: var(--ink); }
+.box-row.dim { fill: var(--muted); }
+.box-row.hot { font-weight: 700; }
+.box-t { font: 700 13px var(--font-mono); fill: var(--ink); }
+.box-s { font: 500 12px var(--font-mono); fill: var(--muted); }
+.scr { font-family: var(--font-prose); }
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Gadget Anatomy</span>
+  <h1>Install an operating system</h1>
+  <span class="trial" title="Not in the app yet">2D trial</span>
+  <span class="spacer"></span>
+  <a class="btn" href="software-scenes-2d.html?s=1.2">See how software runs a computer</a>
+  <span class="ctl">Theme
+    <span class="seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button>
+    </span>
+  </span>
+</header>
+<ol class="ribbon" id="ribbon" aria-label="Parts of the installation"></ol>
+<main class="stage-wrap" id="main">
+  <section class="board" aria-label="The scene, the screen and where the files are">
+    <svg id="pic" viewBox="0 0 860 600" role="img" aria-labelledby="pic-title"><title id="pic-title"></title></svg>
+  </section>
+  <aside class="card">
+    <p class="count" id="count"></p>
+    <h2 id="title" tabindex="-1"></h2>
+    <p class="what" id="what"></p>
+    <div class="controls" id="controls"></div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+    <dl class="words" id="words"></dl>
+    <nav class="nav" aria-label="Steps">
+      <button class="btn" type="button" id="back">Back</button>
+      <div class="dots" id="dots"></div>
+      <button class="btn btn--primary" type="button" id="next">Next</button>
+    </nav>
+    <p class="note">Product names identify the software only. Not affiliated with Microsoft or the Rufus project.</p>
+  </aside>
+</main>
+
+<script>
+/* ---------------------------------------------------------------- words (all text lives here, none in the drawing code) */
+const ISO = 'Win11_26H2_English_x64.iso';     // an example name: the real one changes with each version
+const T = {
+  parts: [
+    { n: 1, name: 'Make a bootable USB stick', steps: [1, 2, 3, 4, 5] },
+    { n: 2, name: 'Install Windows', steps: [6, 7, 8, 9, 10] },
+    { n: 3, name: 'First start', steps: [11, 12] },
+  ],
+  where: { pc: "Computer shop · the technician's PC", laptop: "Computer shop · Dara's new laptop" },
+  panels: { screenPc: "On the shop PC's screen", screenLaptop: "On Dara's laptop screen", files: 'Where the files are', filesHint: 'what each drive holds at this step' },
+  links: { screen: 'its screen', files: 'its files' },
+  names: { dara: 'Dara', tech: 'Technician' },
+  usbStick: 'USB stick',
+  boxes: {
+    server: ['Download servers', 'on the internet'],
+    pc: ['Shop PC', "the technician's computer"],
+    usb: ['USB stick', 'at least 8 GB'],
+    laptop: ["Dara's laptop", 'sold without an OS'],
+  },
+  rows: {
+    isoServer: 'Windows 11 disk image', rufusServer: 'Rufus (from rufus.ie)', rufusFile: 'rufus-4.16.exe',
+    notIn: 'not plugged in yet', old: 'old files', oldErase: 'old files: will be erased', installer: 'Windows installer (bootable)',
+    fw: 'Firmware chip', ramEmpty: 'RAM: empty', ramSetup: 'RAM: Windows Setup', ramWin: 'RAM: Windows 11',
+    ssdEmpty: 'SSD: empty', ssdCopy: 'SSD: Windows 11 (copying)', ssdWin: 'SSD: Windows 11', unplugged: 'unplugged', installed: 'Windows 11 installed',
+  },
+  flows: { download: 'download', writes: 'Rufus writes', starts: 'starts Setup', copies: 'copies Windows', boots: 'starts Windows' },
+  screens: {
+    ms: { tab: 'Download Windows 11', url: 'microsoft.com/software-download/windows11', h: 'Download Windows 11 Disk Image (ISO) for x64 devices',
+          edition: 'Windows 11 (multi-edition ISO for x64 devices)', lang: 'English', confirm: 'Confirm', downloading: 'Downloading' },
+    rufus: { title: 'Rufus 4.16', drive: 'Drive Properties', device: 'Device', deviceVal: 'USB stick (E:)', boot: 'Boot selection',
+             bootEmpty: 'Disk or ISO image (Please select)', select: 'Select', image: 'Image Option', imageVal: 'Standard Windows installation',
+             part: 'Partition scheme', partVal: 'GPT', target: 'Target system', targetVal: 'UEFI (non CSM)', format: 'Format Options',
+             status: 'Status', ready: 'READY', start: 'Start', close: 'Close' },
+    ux: { title: 'Windows User Experience', q: 'Customize Windows installation?', ok: 'OK', cancel: 'Cancel',
+          opts: ['Remove requirement for 4GB+ RAM, Secure Boot and TPM 2.0', 'Remove requirement for an online Microsoft account',
+                 'Create a local account with username:', "Set regional options to the same values as this user's",
+                 'Disable data collection (Skip privacy questions)', 'Disable BitLocker automatic device encryption'] },
+    warn: { title: 'Rufus', l1: "WARNING: ALL DATA ON DEVICE 'USB stick (E:)'", l2: 'WILL BE DESTROYED.', l3: 'To continue with this operation, click OK.', l4: 'To quit click CANCEL.' },
+    bootMenu: { title: 'Boot Menu', items: ['USB stick (UEFI)', 'Internal SSD (empty)'], hint: '↑ ↓ to choose   Enter to start' },
+    setup: { win: 'Windows 11 Setup', next: 'Next', install: 'Install',
+             start: { h: 'Install or repair?', a: 'Install Windows 11', b: 'Repair my PC', agree: ['I agree everything will be deleted including', 'files, apps, and settings'] },
+             key: { h: 'Product key', box: 'Product key', none: "I don't have a product key" },
+             where: { h: 'Choose a drive', col: 'Name', row: 'Drive 0 Unallocated Space' },
+             copy: { h: 'Installing Windows 11', sub: 'Your PC will restart several times.' } },
+    oobe: { h: 'Choose your country or region', list: ['Cabo Verde', 'Cambodia', 'Cameroon', 'Canada'], yes: 'Yes' },
+  },
+  steps: {
+    1: { title: 'Download the disk image', place: 'pc',
+         what: "On a working computer, the technician opens Microsoft's Download Windows 11 page and downloads the disk image for x64 devices. It is saved in Downloads (for example " + ISO + '; the name changes with each version).',
+         words: [['Disk image (ISO file)', 'one file that holds everything an installation disc would hold.'], ['x64', 'the 64-bit processors in most Windows laptops and desktop PCs.']] },
+    2: { title: 'Plug in a USB stick and open Rufus', place: 'pc',
+         what: "The technician plugs in a USB stick of at least 8 GB (Microsoft's minimum for installation media) and opens Rufus. Under Device, Rufus shows the stick.",
+         words: [['Rufus', 'a program that turns a disk image into a USB stick a computer can start from. Free and open source (GPL 3), for Windows, from rufus.ie.']] },
+    3: { title: 'Choose the image and the settings', place: 'pc',
+         what: 'Under Boot selection, Select opens the disk image. Rufus fills in the rest: Standard Windows installation, the GPT partition scheme and the UEFI (non CSM) target system, which suit today\'s laptops.',
+         words: [['UEFI', 'the kind of firmware in today\'s computers.'], ['GPT', 'the way of dividing a drive into parts that UEFI firmware expects.']] },
+    4: { title: 'Press Start: two questions', place: 'pc',
+         what: 'First Rufus offers to change how Windows will install. The technician clears every box and presses OK, so Windows installs unchanged.',
+         ok: 'Press OK', again: 'See the first question again',
+         warnSay: 'Then a warning: everything on the USB stick will be erased. The technician checks it is the right stick and presses OK.',
+         words: [] },
+    5: { title: 'Rufus writes the stick', place: 'pc',
+         what: 'Rufus erases the stick, copies the installer onto it and shows READY. The stick is now bootable.',
+         words: [['Bootable', 'a firmware can start a program from it, here Windows Setup.']] },
+    6: { title: "Start Dara's laptop from the stick", place: 'laptop',
+         what: 'The technician plugs the stick into Dara\'s laptop, switches it on and presses the boot-menu key (often F12 or Esc; it differs by maker). Choosing the USB stick starts Windows Setup.',
+         words: [['Boot menu', 'a list, shown by the firmware, of the drives it can start from.']] },
+    7: { title: 'Install or repair?', place: 'laptop',
+         what: 'Windows Setup asks for the language and the keyboard, then whether to install or repair. The technician chooses Install Windows 11 and ticks the box agreeing that everything on the drive will be deleted.',
+         words: [['Windows Setup', 'the installer program on the USB stick.']] },
+    8: { title: 'Product key, edition and licence', place: 'laptop',
+         what: "Dara's laptop came without Windows, so it has no product key: the technician chooses I don't have a product key, then the edition, then Accept for the licence terms.",
+         note: 'Windows still needs a licence: until a bought product key is entered, this copy is not activated.',
+         words: [['Product key', 'a code that proves a copy of Windows was paid for.'], ['Activated', 'Windows has checked that its product key is genuine.']] },
+    9: { title: 'Choose where to install', place: 'laptop',
+         what: "Setup lists the laptop's drives. The empty SSD shows as Drive 0 Unallocated Space: the technician selects it, presses Next, then Install.",
+         words: [['Unallocated space', 'part of a drive not yet set up to hold files.']] },
+    10: { title: 'Windows is copied to the SSD', place: 'laptop',
+          what: 'Setup copies Windows from the stick to the SSD and sets it up. The laptop restarts on its own, now from the SSD: the boot-menu choice was for one start only.',
+          words: [] },
+    11: { title: 'First setup', place: 'laptop', dara: true,
+          what: 'Windows starts from the SSD for the first time and asks a few questions: country or region, keyboard, Wi-Fi, Dara\'s account and PIN, and privacy settings. The USB stick is no longer needed.',
+          words: [['PIN', 'a short number code to sign in to this one laptop.']] },
+    12: { title: 'Done: the Windows desktop', place: 'laptop', dara: true,
+          what: 'Windows is installed. From now on the firmware starts Windows from the SSD every time, as in Scene 1.',
+          more: ['Back to how software runs a computer', 'software-scenes-2d.html?s=1.3'],
+          words: [] },
+  },
+};
+
+/* ---------------------------------------------------------------- state, from the address (every state has a link) */
+const ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const q = new URLSearchParams(location.search);
+const S = {
+  s: ORDER.includes(+q.get('s')) ? +q.get('s') : 1,
+  q: q.get('q') === '2' ? 1 : 0,        // step 4: 0 = the Windows User Experience question, 1 = the warning
+  theme: ['light', 'dark'].includes(q.get('theme')) ? q.get('theme') : '',
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const meas = document.createElement('canvas').getContext('2d');
+const textW = (t, font = '600 12px "IBM Plex Sans", "Segoe UI", sans-serif') => { meas.font = font; return meas.measureText(t).width; };
+
+/* ---------------------------------------------------------------- people: a skeleton posed from joint angles (as on page 1) */
+const L = { torso: 50, neck: 5, head: 12, ua: 27, fa: 25, th: 37, sh: 40 };
+const POSES = {
+  stand:     { torso: 0,  arm: [8, 4],   farArm: [-8, -12], leg: [4, 0],   farLeg: [-5, -3] },
+  standType: { torso: 12, arm: [32, 82], farArm: [26, 76],  leg: [3, 0],   farLeg: [-4, -2] },
+  sitType:   { torso: 14, arm: [38, 78], farArm: [32, 72],  leg: [88, 6],  farLeg: [84, 2] },
+};
+const rad = (d) => d * Math.PI / 180;
+function person(o) {
+  const p = POSES[o.pose], f = o.f, P = [o.x, o.y];
+  const up = (t, len, from) => [from[0] + Math.sin(rad(t)) * len * f, from[1] - Math.cos(rad(t)) * len];
+  const dn = (a, len, from) => [from[0] + Math.sin(rad(a)) * len * f, from[1] + Math.cos(rad(a)) * len];
+  const Sh = up(p.torso, L.torso, P), H = up(p.torso, L.torso + L.neck + L.head, P);
+  const limb = (from, a, l1, l2) => { const m = dn(a[0], l1, from); return [from, m, dn(a[1], l2, m)]; };
+  const arm = limb(Sh, p.arm, L.ua, L.fa), farArm = limb(Sh, p.farArm, L.ua, L.fa);
+  const leg = limb(P, p.leg, L.th, L.sh), farLeg = limb(P, p.farLeg, L.th, L.sh);
+  const pts = (a) => a.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join(' L');
+  const c = o.who === 'dara' ? { s: '--p-dara', sf: '--p-dara-far', l: '--p-dara-legs', lf: '--p-dara-legs-far' }
+                             : { s: '--p-tech', sf: '--p-tech-far', l: '--p-tech-legs', lf: '--p-tech-legs-far' };
+  const cap = (a, col, w) => `<path d="M${pts(a)}" fill="none" stroke="var(--edge)" stroke-width="${w + 3.5}" stroke-linecap="round" stroke-linejoin="round"/>` +
+                             `<path d="M${pts(a)}" fill="none" stroke="var(${col})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const shoe = (q) => `<ellipse cx="${q[0] + 5 * f}" cy="${q[1] + 3}" rx="8" ry="4" fill="var(--edge)"/>`;
+  const hand = (q) => `<circle cx="${q[0]}" cy="${q[1]}" r="4.6" fill="var(--p-skin)" stroke="var(--edge)" stroke-width="1.6"/>`;
+  let g = shoe(farLeg[2]) + cap(farLeg, c.lf, 9) + cap(farArm, c.sf, 8.5) + hand(farArm[2]);
+  g += cap([Sh, P], c.s, 24) + shoe(leg[2]) + cap(leg, c.l, 9.5);
+  g += `<circle cx="${H[0]}" cy="${H[1]}" r="${L.head}" fill="var(--p-skin)" stroke="var(--edge)" stroke-width="2"/>`;
+  const hair = o.who === 'dara'
+    ? 'M -13 3 C -15 -9 -7 -16 1 -15 C 9 -14 14 -8 13 -2 C 8 -6 3 -8 -2 -7 C -4 -2 -5 4 -6 11 C -10 12 -13 8 -13 3 Z'
+    : 'M -12 -1 C -13 -10 -6 -15 1 -14.5 C 8 -14 12 -10 12.5 -5 C 6 -9 -1 -9 -5 -6 C -7 -4 -8 -2 -9 1 Z';
+  g += `<path d="${hair}" transform="translate(${H[0]} ${H[1]}) scale(${f} 1)" fill="var(--p-hair)" stroke="var(--edge)" stroke-width="1.4"/>`;
+  g += cap(arm, c.s, 9) + hand(arm[2]);
+  g += `<circle cx="${H[0] + 6 * f}" cy="${H[1] - 1}" r="1.6" fill="var(--edge)"/>`;
+  if (o.who === 'tech') {
+    const a = up(p.torso, 3, Sh), b = [Sh[0] + 9 * f, Sh[1] + 15];
+    g += `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1] - 4}" stroke="var(--edge)" stroke-width="1.6"/>` +
+         `<rect x="${b[0] - 4}" y="${b[1] - 4}" width="8" height="11" rx="1.5" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.6"/>`;
+  }
+  g += `<text class="lbl" x="${o.x}" y="${o.floor + 15}" text-anchor="middle">${esc(o.name)}</text>`;
+  return `<g>${g}</g>`;
+}
+
+/* ---------------------------------------------------------------- panel A: the real situation */
+function laptopSide(base, dir) {
+  const [x0, y0] = base, w = 58, hingeX = dir > 0 ? x0 : x0 + w;
+  const top = [hingeX - Math.sin(rad(12)) * 46 * dir, y0 - Math.cos(rad(12)) * 46];
+  return { svg: `<rect x="${x0}" y="${y0 - 2}" width="${w}" height="6" rx="2" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.6"/>` +
+                `<path d="M${hingeX} ${y0} L${top[0]} ${top[1]}" stroke="var(--edge)" stroke-width="5" stroke-linecap="round"/>` +
+                `<path d="M${hingeX + 3 * dir} ${y0 - 4} L${top[0] + 3 * dir} ${top[1] + 4}" stroke="#7FB2E5" stroke-width="2" stroke-linecap="round"/>`,
+           screen: [(hingeX + top[0]) / 2, (y0 + top[1]) / 2], base: [x0 + w / 2, y0 + 4] };
+}
+const SCENE_K = 1.12, SCENE_C = [200, 268];
+const SCENE_T = `translate(${SCENE_C[0]} ${SCENE_C[1]}) scale(${SCENE_K}) translate(${-SCENE_C[0]} ${-SCENE_C[1]})`;
+const sc = (q) => [SCENE_C[0] + (q[0] - SCENE_C[0]) * SCENE_K, SCENE_C[1] + (q[1] - SCENE_C[1]) * SCENE_K];
+function panelA(st) {
+  let g = `<rect class="panel-drop" x="3" y="3" width="400" height="292" rx="12"/><rect class="panel" x="0" y="0" width="400" height="292" rx="12"/>`;
+  g += `<text class="ph" x="16" y="24">${esc(T.where[st.place])}</text>`;
+  g += `<clipPath id="pa"><rect x="2" y="32" width="396" height="258" rx="10"/></clipPath><g clip-path="url(#pa)"><g transform="${SCENE_T}">`;
+  g += `<line x1="0" y1="268" x2="400" y2="268" stroke="var(--edge)" stroke-width="2"/>`;
+  let screenAt, filesAt;
+  if (st.place === 'pc') {
+    // the shop PC: a tower on the floor, a desk with a monitor and keyboard; the technician types, Dara watches
+    g += `<rect x="20" y="172" width="40" height="96" rx="3" fill="var(--sunken)" stroke="var(--edge)" stroke-width="2"/>` +
+         `<circle cx="40" cy="186" r="4" fill="none" stroke="var(--edge)" stroke-width="1.6"/><path d="M28 228 h24 M28 236 h24 M28 244 h24" stroke="var(--edge)" stroke-width="1.2" opacity=".5"/>` +
+         `<rect x="48" y="197" width="9" height="5" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.2"/>`;
+    if (st.s >= 2) g += `<rect x="57" y="196" width="16" height="7" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.4"/>` +
+                        `<text class="lbl" x="96" y="248">${esc(T.usbStick)}</text><path class="leader" d="M100 238 L72 206"/>`;
+    g += `<rect x="76" y="216" width="8" height="52" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/><rect x="220" y="216" width="8" height="52" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/>`;
+    g += `<rect x="292" y="150" width="7" height="78" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/>` +
+         `<rect x="226" y="224" width="73" height="7" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/>` +
+         `<path d="M262 231 L262 256 M242 266 L282 266 M262 256 L242 266 M262 256 L282 266" stroke="var(--edge)" stroke-width="2.4" fill="none"/>`;
+    g += person({ x: 252, y: 221, f: -1, pose: 'sitType', who: 'tech', name: T.names.tech, floor: 268 });
+    g += `<rect x="70" y="208" width="164" height="8" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="2"/>`;
+    g += `<rect x="160" y="203" width="46" height="5" rx="1.5" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.4"/>` +
+         `<rect x="96" y="203" width="30" height="5" rx="1.5" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.4"/><rect x="109" y="182" width="4" height="22" fill="var(--edge)"/>` +
+         `<rect x="106" y="126" width="8" height="58" rx="2" fill="var(--edge)"/><path d="M116 130 L116 180" stroke="#7FB2E5" stroke-width="2.2" stroke-linecap="round"/>`;
+    g += person({ x: 344, y: 189, f: -1, pose: 'stand', who: 'dara', name: T.names.dara, floor: 268 });
+    screenAt = sc([111, 155]); filesAt = sc([40, 268]);
+  } else {
+    // the counter: Dara's laptop; the technician works on it, then Dara does the first setup
+    const daraTypes = !!st.dara;
+    g += `<line x1="40" y1="96" x2="212" y2="96" stroke="var(--edge)" stroke-width="3"/>`;
+    for (const [x, w, h] of [[46, 34, 30], [86, 44, 22], [136, 30, 34], [172, 34, 26]])
+      g += `<rect x="${x}" y="${96 - h}" width="${w}" height="${h}" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/>`;
+    g += person({ x: 306, y: 191, f: -1, pose: daraTypes ? 'stand' : 'standType', who: 'tech', name: T.names.tech, floor: 268 });
+    g += `<rect x="186" y="186" width="144" height="82" fill="var(--sheet)" stroke="var(--edge)" stroke-width="2"/>`;
+    g += `<rect x="180" y="180" width="156" height="8" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="2"/>`;
+    const lap = daraTypes ? laptopSide([196, 178], -1) : laptopSide([232, 178], 1);
+    g += lap.svg;
+    if (st.s <= 10) g += `<rect x="290" y="175" width="14" height="5" rx="1.5" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.4"/>` +
+                         `<text class="lbl" x="296" y="212" text-anchor="middle">${esc(T.usbStick)}</text><path class="leader" d="M296 200 L297 182"/>`;
+    else g += `<rect x="296" y="176" width="16" height="4" rx="1.5" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.4"/>`;   // unplugged, lying on the counter
+    g += person({ x: daraTypes ? 150 : 110, y: 189, f: 1, pose: daraTypes ? 'standType' : 'stand', who: 'dara', name: T.names.dara, floor: 268 });
+    screenAt = sc(lap.screen); filesAt = sc(lap.base);
+  }
+  g += `</g></g>`;
+  return { g, screenAt, filesAt };
+}
+
+/* ---------------------------------------------------------------- panel B: the screen (our own look; real words where a source gives them) */
+const X = 444, Y = 46, W = 388, H = 226;
+const tx = (x, y, t, size = 11, weight = 500, fill = '#2A3138', anchor = 'start', mono = false) =>
+  `<text x="${x}" y="${y}" text-anchor="${anchor}" style="font: ${weight} ${size}px var(${mono ? '--font-mono' : '--font-prose'})" fill="${fill}">${esc(t)}</text>`;
+const field = (x, y, w, val, hot, dim) => `<rect x="${x}" y="${y}" width="${w}" height="15" rx="2" fill="${dim ? '#F1F3F5' : '#FFFFFF'}" stroke="${hot ? 'var(--path)' : '#9AA4AE'}" stroke-width="${hot ? 2 : 1}"/>` +
+  (val ? tx(x + 5, y + 11, val, 10.5, 500, dim ? '#8A939C' : '#1D2329') : '') + `<path d="M${x + w - 10} ${y + 6} l3 3 l3 -3" stroke="#5F6A75" stroke-width="1.1" fill="none"/>`;
+const btn = (x, y, w, label, primary, hot) => `<rect x="${x}" y="${y}" width="${w}" height="16" rx="3" fill="${primary ? '#2B66C8' : '#EEF1F4'}" stroke="${hot ? 'var(--path)' : '#8A939C'}" stroke-width="${hot ? 2 : 1}"/>` +
+  tx(x + w / 2, y + 11.5, label, 10.5, 600, primary ? '#FFFFFF' : '#1D2329', 'middle');
+function rufus(stage) {            // stage: 'empty' | 'set' | 'done'
+  const r = T.screens.rufus, x0 = X + 64, w = 260, set = stage !== 'empty';
+  let g = `<rect x="${x0}" y="${Y + 4}" width="${w}" height="218" rx="3" fill="#F7F8FA" stroke="#8A939C" stroke-width="1.2"/>` +
+          `<rect x="${x0}" y="${Y + 4}" width="${w}" height="18" rx="3" fill="#E4E8EC"/>` + tx(x0 + 8, Y + 17, r.title, 11, 600);
+  const head = (y, t) => tx(x0 + 10, y, t, 11.5, 700, '#1D2329') + `<line x1="${x0 + 10 + textW(t, '700 11.5px "IBM Plex Sans"') + 6}" y1="${y - 4}" x2="${x0 + w - 10}" y2="${y - 4}" stroke="#C3CAD1"/>`;
+  const lab = (x, y, t) => tx(x, y, t, 10, 500, '#4A535C');
+  g += head(Y + 36, r.drive);
+  g += lab(x0 + 10, Y + 48, r.device) + field(x0 + 10, Y + 51, w - 20, r.deviceVal, stage === 'empty');
+  g += lab(x0 + 10, Y + 78, r.boot) + field(x0 + 10, Y + 81, w - 80, set ? ISO : r.bootEmpty, stage === 'set') + btn(x0 + w - 64, Y + 80, 54, r.select, false, stage === 'set');
+  g += lab(x0 + 10, Y + 108, r.image) + field(x0 + 10, Y + 111, w - 20, set ? r.imageVal : '', stage === 'set', !set);
+  g += lab(x0 + 10, Y + 138, r.part) + field(x0 + 10, Y + 141, 112, set ? r.partVal : '', stage === 'set', !set) +
+       lab(x0 + 134, Y + 138, r.target) + field(x0 + 134, Y + 141, w - 144, set ? r.targetVal : '', stage === 'set', !set);
+  g += head(Y + 168, r.format) + `<rect x="${x0 + 10}" y="${Y + 172}" width="${w - 20}" height="5" rx="2" fill="#E4E8EC"/>`;   // its fields, left as Rufus sets them
+  g += head(Y + 188, r.status);
+  const done = stage === 'done';
+  g += `<rect x="${x0 + 10}" y="${Y + 191}" width="${w - 20}" height="13" rx="2" fill="${done ? '#3FA55B' : '#FFFFFF'}" stroke="#8A939C"/>` +
+       tx(x0 + w / 2, Y + 201.5, r.ready, 10.5, 700, done ? '#FFFFFF' : '#1D2329', 'middle', true);
+  return g;
+}
+function rufusButtons(hotStart) {   // Start and Close, under the status bar
+  const r = T.screens.rufus, x0 = X + 64, w = 260;
+  return btn(x0 + w - 128, Y + 205, 56, r.start, false, hotStart) + btn(x0 + w - 66, Y + 205, 56, r.close, false);
+}
+function screen(kind) {
+  let g = '';
+  const setupFrame = (h) => `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#DCE6F0"/>` +
+    `<rect x="${X + 24}" y="${Y + 14}" width="${W - 48}" height="${H - 28}" rx="6" fill="#FFFFFF" stroke="#9AA4AE" stroke-width="1.2"/>` +
+    tx(X + 36, Y + 30, T.screens.setup.win, 10.5, 600, '#5C6670') + tx(X + 36, Y + 54, h, 16, 700, '#1D2329');
+  const s = T.screens;
+  if (kind === 'ms') {
+    g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#FFFFFF"/><rect x="${X}" y="${Y}" width="${W}" height="38" fill="#EEF1F4"/>` +
+         `<rect x="${X + 8}" y="${Y + 4}" width="150" height="14" rx="3" fill="#FFFFFF"/>` + tx(X + 14, Y + 15, s.ms.tab, 10, 600) +
+         `<rect x="${X + 8}" y="${Y + 21}" width="${W - 16}" height="13" rx="6" fill="#FFFFFF" stroke="#D3D9DF"/>` + tx(X + 18, Y + 31, s.ms.url, 10, 500, '#5C6670');
+    g += tx(X + 16, Y + 62, s.ms.h, 13, 700, '#1D2329');
+    g += field(X + 16, Y + 76, 270, s.ms.edition) + btn(X + 294, Y + 75, 64, s.ms.confirm, true);
+    g += field(X + 16, Y + 100, 140, s.ms.lang) + btn(X + 164, Y + 99, 64, s.ms.confirm, true);
+    for (let i = 0; i < 4; i++) g += `<rect x="${X + 16}" y="${Y + 130 + i * 10}" width="${i === 3 ? 200 : 340}" height="4" rx="2" fill="#D3D9DF"/>`;
+    g += `<rect x="${X}" y="${Y + H - 36}" width="${W}" height="36" fill="#F7F8FA" stroke="#D3D9DF"/>` + tx(X + 16, Y + H - 21, ISO, 11, 600, '#1D2329') +
+         tx(X + W - 16, Y + H - 21, s.ms.downloading, 10.5, 500, '#5C6670', 'end') +
+         `<rect x="${X + 16}" y="${Y + H - 13}" width="${W - 32}" height="5" rx="2.5" fill="#DFE4E9"/><rect x="${X + 16}" y="${Y + H - 13}" width="${(W - 32) * 0.6}" height="5" rx="2.5" fill="#3C7AE0"/>`;
+  } else if (kind === 'rufus-empty' || kind === 'rufus-set' || kind === 'rufus-done') {
+    g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#3D6B8A"/>` + rufus(kind.slice(6)) + rufusButtons(kind === 'rufus-set');
+  } else if (kind === 'rufus-ux' || kind === 'rufus-warn') {
+    g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#3D6B8A"/>` + rufus('set') + `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#000" opacity=".35"/>`;
+    if (kind === 'rufus-ux') {
+      const u = s.ux, x0 = X + 22, w = W - 44;
+      g += `<rect x="${x0}" y="${Y + 22}" width="${w}" height="${H - 40}" rx="4" fill="#FFFFFF" stroke="#8A939C"/><rect x="${x0}" y="${Y + 22}" width="${w}" height="18" rx="4" fill="#E4E8EC"/>` +
+           tx(x0 + 8, Y + 35, u.title, 11, 600) + tx(x0 + 12, Y + 58, u.q, 12, 700, '#1D2329');
+      u.opts.forEach((o, i) => { g += `<rect x="${x0 + 12}" y="${Y + 68 + i * 18}" width="10" height="10" rx="2" fill="#FFFFFF" stroke="var(--path)" stroke-width="1.6"/>` + tx(x0 + 28, Y + 77 + i * 18, o, 10, 500); });
+      g += btn(x0 + w - 130, Y + H - 40, 56, u.ok, true, true) + btn(x0 + w - 66, Y + H - 40, 56, u.cancel, false);
+    } else {
+      const v = s.warn, x0 = X + 34, w = W - 68;
+      g += `<rect x="${x0}" y="${Y + 50}" width="${w}" height="122" rx="4" fill="#FFFFFF" stroke="#8A939C"/><rect x="${x0}" y="${Y + 50}" width="${w}" height="18" rx="4" fill="#E4E8EC"/>` +
+           tx(x0 + 8, Y + 63, v.title, 11, 600) + `<path d="M${x0 + 26} ${Y + 80} l12 21 h-24 z" fill="#F2B23A" stroke="#8F4E05" stroke-width="1.2"/>` + tx(x0 + 26, Y + 98, '!', 13, 800, '#1D2329', 'middle') +
+           tx(x0 + 48, Y + 88, v.l1, 10.5, 700, '#1D2329') + tx(x0 + 48, Y + 102, v.l2, 10.5, 700, '#1D2329') + tx(x0 + 48, Y + 120, v.l3, 10.5) + tx(x0 + 48, Y + 134, v.l4, 10.5) +
+           btn(x0 + w - 130, Y + 148, 56, s.ux.ok, true, true) + btn(x0 + w - 66, Y + 148, 56, s.ux.cancel, false);
+    }
+  } else if (kind === 'boot') {
+    const b = s.bootMenu;
+    g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#0C0C0C"/>` + tx(X + W / 2, Y + 40, b.title, 15, 700, '#E6E6E6', 'middle', true);
+    b.items.forEach((t, i) => {
+      if (i === 0) g += `<rect x="${X + 60}" y="${Y + 62 + i * 30}" width="${W - 120}" height="24" fill="#E6E6E6"/>`;
+      g += tx(X + 76, Y + 79 + i * 30, `${i + 1}. ${t}`, 13, 600, i === 0 ? '#0C0C0C' : '#E6E6E6', 'start', true);
+    });
+    g += tx(X + W / 2, Y + H - 24, b.hint, 12, 500, '#9A9A9A', 'middle', true);
+  } else if (kind === 'setup-start') {
+    const u = s.setup.start;
+    g += setupFrame(u.h);
+    const radio = (y, t, on) => `<circle cx="${X + 46}" cy="${y - 4}" r="6" fill="#FFFFFF" stroke="#5F6A75" stroke-width="1.4"/>` + (on ? `<circle cx="${X + 46}" cy="${y - 4}" r="3.2" fill="#2B66C8"/>` : '') + tx(X + 60, y, t, 12, on ? 700 : 500);
+    g += radio(Y + 84, u.a, true) + radio(Y + 106, u.b, false);
+    g += `<rect x="${X + 40}" y="${Y + 124}" width="12" height="12" rx="2" fill="#2B66C8" stroke="var(--path)" stroke-width="1.6"/><path d="M${X + 43} ${Y + 130} l3 3 l5 -6" stroke="#FFFFFF" stroke-width="1.8" fill="none"/>` +
+         tx(X + 60, Y + 134, u.agree[0], 11) + tx(X + 60, Y + 148, u.agree[1], 11);
+    g += btn(X + W - 104, Y + H - 40, 66, s.setup.next, true, true);
+  } else if (kind === 'setup-key') {
+    const u = s.setup.key;
+    g += setupFrame(u.h);
+    g += `<rect x="${X + 40}" y="${Y + 72}" width="${W - 80}" height="22" rx="3" fill="#FFFFFF" stroke="#9AA4AE"/>` + tx(X + 48, Y + 87, u.box, 11, 500, '#8A939C');
+    g += `<rect x="${X + 36}" y="${Y + 106}" width="${textW(u.none, '600 12px "IBM Plex Sans"') + 10}" height="20" rx="3" fill="none" stroke="var(--path)" stroke-width="2"/>` + tx(X + 41, Y + 120, u.none, 12, 600, '#2B66C8');
+    g += btn(X + W - 104, Y + H - 40, 66, s.setup.next, true);
+  } else if (kind === 'setup-where') {
+    const u = s.setup.where;
+    g += setupFrame(u.h);
+    g += `<rect x="${X + 40}" y="${Y + 70}" width="${W - 80}" height="18" fill="#EEF1F4"/>` + tx(X + 48, Y + 83, u.col, 10.5, 700, '#4A535C') +
+         `<rect x="${X + 40}" y="${Y + 88}" width="${W - 80}" height="22" fill="#D6E4F7" stroke="var(--path)" stroke-width="2"/>` + tx(X + 48, Y + 103, u.row, 12, 600, '#1D2329');
+    g += btn(X + W - 176, Y + H - 40, 66, s.setup.next, false) + btn(X + W - 104, Y + H - 40, 66, s.setup.install, true, true);
+  } else if (kind === 'setup-copy') {
+    const u = s.setup.copy;
+    g += setupFrame(u.h);
+    g += `<rect x="${X + 40}" y="${Y + 82}" width="${W - 80}" height="8" rx="4" fill="#DFE4E9"/><rect x="${X + 40}" y="${Y + 82}" width="${(W - 80) * 0.42}" height="8" rx="4" fill="#2B66C8"/>` +
+         tx(X + 40, Y + 114, u.sub, 12, 500, '#5C6670');
+  } else if (kind === 'oobe') {
+    const o = s.oobe;
+    g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#EAF0F7"/>` + tx(X + 30, Y + 44, o.h, 16, 700, '#1D2329');
+    o.list.forEach((t, i) => {
+      if (i === 1) g += `<rect x="${X + 30}" y="${Y + 60 + i * 26}" width="200" height="22" rx="3" fill="#D6E4F7" stroke="var(--path)" stroke-width="2"/>`;
+      g += tx(X + 40, Y + 75 + i * 26, t, 12, i === 1 ? 700 : 500, '#1D2329');
+    });
+    g += btn(X + W - 96, Y + H - 34, 66, o.yes, true, true);
+  } else if (kind === 'desktop') {
+    g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#3D6B8A"/><path d="M${X} ${Y + 170} C ${X + 120} ${Y + 130}, ${X + 250} ${Y + 190}, ${X + W} ${Y + 150} L${X + W} ${Y + H} L${X} ${Y + H} Z" fill="#4F7F9E"/>` +
+         `<rect x="${X + 14}" y="${Y + 14}" width="22" height="22" rx="3" fill="#D5DCE3"/><rect x="${X}" y="${Y + H - 20}" width="${W}" height="20" fill="#E8ECF0"/>` +
+         `<circle cx="${X + W / 2 - 40}" cy="${Y + H - 10}" r="6" fill="#5A6670"/>` +
+         [0, 1, 2].map((i) => `<rect x="${X + W / 2 - 24 + i * 22}" y="${Y + H - 17}" width="15" height="14" rx="3" fill="#B8C1CA"/>`).join('');
+  }
+  return g;
+}
+function panelB(st) {
+  let g = `<rect class="panel-drop" x="419" y="3" width="441" height="292" rx="12"/><rect class="panel" x="416" y="0" width="441" height="292" rx="12"/>`;
+  g += `<text class="ph" x="432" y="24">${esc(st.place === 'pc' ? T.panels.screenPc : T.panels.screenLaptop)}</text>`;
+  g += `<rect x="432" y="34" width="412" height="250" rx="10" fill="#1A1A1A" stroke="var(--edge)" stroke-width="2"/>`;
+  g += `<clipPath id="disp"><rect x="${X}" y="${Y}" width="${W}" height="${H}"/></clipPath><g clip-path="url(#disp)">${screen(st.screen)}</g>`;
+  return g;
+}
+
+/* ---------------------------------------------------------------- panel C: where the files are (four real drives) */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const measurer = (() => {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
+  svg.append(path); document.body.append(svg); return path;
+})();
+function flowPath(d, label, at) {
+  const w = label.length * 7.4 + 14;
+  measurer.setAttribute('d', d);
+  const len = measurer.getTotalLength();
+  let marks = '';
+  for (const f of len < 70 ? [0.45] : [0.3, 0.5, 0.7]) {
+    const a = measurer.getPointAtLength(len * f), b = measurer.getPointAtLength(len * f + 1);
+    const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    marks += `<path class="chev" d="M-3 -4 L2 0 L-3 4" transform="translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})"/>`;
+  }
+  if (!REDUCED) for (const b of ['0s', '-0.9s']) marks += `<circle class="dot" r="3"><animateMotion dur="1.8s" begin="${b}" repeatCount="indefinite" path="${d}"/></circle>`;
+  return `<path class="flow" d="${d}" marker-end="url(#ah)"/>${marks}` +
+         `<rect class="pill" x="${at[0] - w / 2}" y="${at[1] - 11}" width="${w}" height="18" rx="9"/><text class="pill-t" x="${at[0]}" y="${at[1] + 2}" text-anchor="middle">${esc(label)}</text>`;
+}
+const BOX_W = 196, BOX_GAP = 16, BOX_Y = 344, BOX_H = 222, ROW_Y = 448;
+const BX = (i) => 16 + i * (BOX_W + BOX_GAP);
+const BOXES = ['server', 'pc', 'usb', 'laptop'];
+function drawing(id, x, st) {
+  const cx = x + BOX_W / 2;
+  if (id === 'server') {   // a rack server's front: drive bays and lights
+    let g = `<rect x="${cx - 62}" y="392" width="124" height="40" rx="3" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.8"/>`;
+    for (let r = 0; r < 2; r++) for (let c = 0; c < 4; c++) g += `<rect x="${cx - 54 + c * 22}" y="${398 + r * 15}" width="18" height="11" rx="1.5" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.2"/>`;
+    return g + `<circle cx="${cx + 44}" cy="403" r="3" fill="#3FBF6F"/><circle cx="${cx + 54}" cy="403" r="3" fill="#3FBF6F"/>`;
+  }
+  if (id === 'pc') {       // a tower's front, with the stick in its port while it is plugged in
+    let g = `<rect x="${cx - 22}" y="384" width="44" height="56" rx="3" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.8"/>` +
+            `<circle cx="${cx}" cy="396" r="4" fill="none" stroke="var(--edge)" stroke-width="1.4"/><rect x="${cx - 6}" y="408" width="12" height="4" fill="var(--metal)" stroke="var(--edge)"/>`;
+    if (st.s >= 2 && st.s <= 5) g += `<rect x="${cx - 5}" y="412" width="10" height="16" rx="2" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.4"/>`;
+    return g;
+  }
+  if (id === 'usb') return `<rect x="${cx - 40}" y="400" width="62" height="24" rx="5" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.8"/>` +
+                           `<rect x="${cx + 22}" y="405" width="20" height="14" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.4"/><circle cx="${cx - 28}" cy="412" r="2.5" fill="${st.s >= 2 && st.s <= 10 ? '#3FBF6F' : 'var(--muted)'}"/>`;
+  // Dara's laptop, top-down: CPU, two RAM sticks, SSD, firmware chip
+  return `<rect x="${cx - 64}" y="386" width="128" height="50" rx="4" fill="var(--role-power)" stroke="var(--edge)" stroke-width="1.8"/>` +
+         `<rect x="${cx - 54}" y="394" width="20" height="20" rx="2" fill="var(--role-process)" stroke="var(--edge)" stroke-width="1.3"/>` +
+         `<rect x="${cx - 24}" y="393" width="44" height="7" rx="1" fill="var(--role-memory)" stroke="var(--edge)" stroke-width="1.2"/><rect x="${cx - 24}" y="403" width="44" height="7" rx="1" fill="var(--role-memory)" stroke="var(--edge)" stroke-width="1.2"/>` +
+         `<rect x="${cx + 24}" y="416" width="32" height="12" rx="1" fill="var(--role-storage)" stroke="var(--edge)" stroke-width="1.2"/>` +
+         `<rect x="${cx - 50}" y="422" width="10" height="7" rx="1" fill="var(--role-storage)" stroke="var(--edge)" stroke-width="1.2"/>`;
+}
+function panelC(st) {
+  let g = `<rect class="panel-drop" x="3" y="313" width="857" height="287" rx="12"/><rect class="panel" x="0" y="310" width="857" height="287" rx="12"/>`;
+  g += `<text class="ph" x="16" y="333">${esc(T.panels.files)}</text><text class="ph-hint" x="190" y="333">${esc(T.panels.filesHint)}</text>`;
+  BOXES.forEach((id, i) => {
+    const x = BX(i), b = st.box[id], on = st.active.includes(id);
+    g += `<g opacity="${on ? 1 : 0.42}"><rect x="${x}" y="${BOX_Y}" width="${BOX_W}" height="${BOX_H}" rx="8" fill="var(--sheet)" stroke="var(--edge)" stroke-width="${on ? 2 : 1.5}"/>`;
+    g += `<text class="box-t" x="${x + 10}" y="${BOX_Y + 18}">${esc(T.boxes[id][0])}</text><text class="box-s" x="${x + 10}" y="${BOX_Y + 33}">${esc(b.sub || T.boxes[id][1])}</text>`;
+    g += drawing(id, x, st);
+    b.rows.forEach((r, k) => {
+      const y = ROW_Y + k * 27, w = BOX_W - (id === 'laptop' ? 34 : 20);
+      if (r.k === 'empty') g += `<rect x="${x + 10}" y="${y}" width="${w}" height="22" rx="4" fill="none" stroke="${r.hot ? 'var(--path)' : 'var(--muted)'}" stroke-width="${r.hot ? 2 : 1.4}" stroke-dasharray="4 3"/>`;
+      else {
+        const fill = r.k === 'memory' ? 'var(--role-memory)' : r.k === 'old' ? 'var(--sunken)' : 'var(--role-storage)';
+        g += `<rect x="${x + 10}" y="${y}" width="${w}" height="22" rx="4" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.3"/>` +
+             `<rect x="${x + 10}" y="${y}" width="${r.partial ? w * 0.55 : w}" height="22" rx="4" fill="${fill}" stroke="${r.hot ? 'var(--path)' : 'var(--edge)'}" stroke-width="${r.hot ? 2 : 1.3}"/>`;
+      }
+      g += `<text class="box-row${r.k === 'empty' ? ' dim' : ''}${r.hot ? ' hot' : ''}" x="${x + 17}" y="${y + 15}"${r.warn ? ' style="fill: var(--warn)"' : ''}>${esc(r.t)}</text>`;
+    });
+    g += `</g>`;
+  });
+  // what is moving now: between drives along the bottom, or inside the laptop from its SSD to its RAM
+  for (const f of st.flows) {
+    if (f.internal) {
+      const x = BX(3) + BOX_W - 14, yRam = ROW_Y + 27 + 11, ySsd = ROW_Y + 54 + 11;
+      g += flowPath(`M${x} ${ySsd} L${x + 6} ${ySsd} L${x + 6} ${yRam} L${x} ${yRam}`, T.flows[f.label], [BX(3) + BOX_W / 2, BOX_Y + BOX_H - 12]);
+    } else {
+      const a = BX(f.from) + BOX_W / 2, b = BX(f.to) + BOX_W / 2, y = BOX_Y + BOX_H + 16;
+      g += flowPath(`M${a} ${BOX_Y + BOX_H} L${a} ${y} L${b} ${y} L${b} ${BOX_Y + BOX_H + 2}`, T.flows[f.label], [(a + b) / 2, y]);
+    }
+  }
+  return g;
+}
+
+/* ---------------------------------------------------------------- one state of the step, read by every view */
+function stepState() {
+  const s = S.s, d = T.steps[s], R = T.rows;
+  const screens = { 1: 'ms', 2: 'rufus-empty', 3: 'rufus-set', 4: S.q ? 'rufus-warn' : 'rufus-ux', 5: 'rufus-done', 6: 'boot', 7: 'setup-start',
+                    8: 'setup-key', 9: 'setup-where', 10: 'setup-copy', 11: 'oobe', 12: 'desktop' };
+  const active = s === 1 ? ['server', 'pc'] : s === 2 ? ['server', 'pc', 'usb'] : s <= 5 ? ['pc', 'usb'] : s <= 10 ? ['usb', 'laptop'] : ['laptop'];
+  const box = {
+    server: { rows: [{ t: R.isoServer, k: 'storage', hot: s === 1 }, { t: R.rufusServer, k: 'storage', hot: s === 2 }] },
+    pc: { rows: s === 1 ? [{ t: ISO, k: 'storage', partial: true, hot: true }] : [{ t: ISO, k: 'storage', hot: s === 3 || s === 5 }, { t: R.rufusFile, k: 'storage', hot: s === 2 }] },
+    usb: { sub: s >= 11 ? R.unplugged : '', rows: s === 1 ? [{ t: R.notIn, k: 'empty' }]
+                                       : s <= 4 ? [{ t: s === 4 && S.q ? R.oldErase : R.old, k: 'old', warn: s === 4 && S.q }]
+                                       : [{ t: R.installer, k: 'storage', hot: s === 5 || s === 6 || s === 10 }] },
+    laptop: { sub: s >= 11 ? R.installed : '', rows: [{ t: R.fw, k: 'storage', hot: s === 6 },
+                     s < 6 ? { t: R.ramEmpty, k: 'empty' } : s <= 10 ? { t: R.ramSetup, k: 'memory', hot: s === 6 } : { t: R.ramWin, k: 'memory', hot: s >= 11 },
+                     s < 10 ? { t: R.ssdEmpty, k: 'empty', hot: s === 9 } : s === 10 ? { t: R.ssdCopy, k: 'storage', partial: true, hot: true } : { t: R.ssdWin, k: 'storage', hot: s >= 11 }] },
+  };
+  const flows = s <= 2 ? [{ from: 0, to: 1, label: 'download' }] : s === 5 ? [{ from: 1, to: 2, label: 'writes' }] : s === 6 ? [{ from: 2, to: 3, label: 'starts' }]
+              : s === 10 ? [{ from: 2, to: 3, label: 'copies' }] : s >= 11 ? [{ internal: true, label: 'boots' }] : [];
+  return { s, place: d.place, dara: d.dara, screen: screens[s], active, box, flows,
+           alt: `${d.title}. ${d.what}` };
+}
+
+/* ---------------------------------------------------------------- render */
+const $ = (id) => document.getElementById(id);
+function render(focusTitle) {
+  const st = stepState(), d = T.steps[S.s];
+  if (S.theme) document.documentElement.dataset.theme = S.theme; else delete document.documentElement.dataset.theme;
+  const A = panelA(st);
+  let svg = `<title id="pic-title">${esc(st.alt)}</title><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill: var(--path)"/></marker></defs>`;
+  svg += A.g + panelB(st) + panelC(st);
+  // green links: the thing in the scene, its screen, and its drive below
+  const [sx, sy] = A.screenAt, [fx, fy] = A.filesAt;
+  const ly = st.place === 'pc' ? 50 : Math.min(sy, 150);
+  const toScreen = st.place === 'pc' ? `M${sx} ${sy - 14} L${sx} ${ly} L416 ${ly}` : `M${sx + 14} ${sy} L416 ${ly}`;
+  const target = BX(st.place === 'pc' ? 1 : 3) + BOX_W / 2;
+  svg += `<circle cx="${sx}" cy="${sy}" r="14" fill="none" stroke="var(--marker-strong)" stroke-width="2.5"/><path class="link" d="${toScreen}"/><circle class="link-dot" cx="416" cy="${ly}" r="4"/>` +
+         `<text class="link-t" x="410" y="${ly - 8}" text-anchor="end">${esc(T.links.screen)}</text>`;
+  svg += `<path class="link" d="M${fx} ${fy + 2} L${fx} 302 L${target} 302 L${target} 310"/><circle class="link-dot" cx="${target}" cy="310" r="4"/>` +
+         `<text class="link-t" x="${target + 8}" y="306">${esc(T.links.files)}</text>`;
+  $('pic').innerHTML = svg;
+
+  const part = T.parts.find((p) => p.steps.includes(S.s));
+  $('ribbon').innerHTML = T.parts.map((p) => `<li><button type="button" data-go="${p.steps[0]}"${p === part ? ' aria-current="step"' : ''}>${p.n} · ${esc(p.name)}</button></li>`).join('');
+  $('count').textContent = `Step ${S.s} of ${ORDER.length} · ${part.name}`;
+  $('title').textContent = d.title;
+  $('what').textContent = d.what;
+  $('words').innerHTML = d.words.map(([w, m]) => `<div><dt>${esc(w)}</dt><dd>${esc(m)}</dd></div>`).join('');
+  let controls = '', readout = '', warn = false;
+  if (S.s === 4) { controls = `<button class="btn" type="button" id="c-ok">${esc(S.q ? d.again : d.ok)}</button>`; if (S.q) { readout = d.warnSay; warn = true; } }
+  if (d.note) { readout = d.note; warn = true; }
+  if (d.more) controls = `<a class="btn" href="${d.more[1]}">${esc(d.more[0])} →</a>`;
+  $('controls').innerHTML = controls;
+  $('readout').textContent = readout;
+  $('readout').dataset.warn = warn ? '1' : '0';
+  $('dots').innerHTML = part.steps.map((k) => `<button type="button" data-go="${k}"${k === S.s ? ' aria-current="step"' : ''} aria-label="Step ${k}">${k}</button>`).join('');
+  $('back').disabled = S.s === ORDER[0];
+  $('next').disabled = S.s === ORDER[ORDER.length - 1];
+  const darkNow = S.theme ? S.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.themeSet === 'dark') === darkNow)));
+  const p = new URLSearchParams();
+  p.set('s', String(S.s));
+  if (S.s === 4 && S.q) p.set('q', '2');
+  if (S.theme) p.set('theme', S.theme);
+  if (q.has('check')) p.set('check', '1');
+  history.replaceState(null, '', '?' + p.toString());
+  if (focusTitle) $('title').focus();
+  if (q.has('check')) setTimeout(() => {
+    const de = document.documentElement, c = document.querySelector('.card');
+    const m = { page: [de.scrollWidth, de.scrollHeight, innerWidth, innerHeight], card: [c.scrollHeight, c.clientHeight] };
+    m.ok = m.page[0] <= m.page[2] && m.page[1] <= m.page[3] && m.card[0] <= m.card[1];
+    document.title = 'CHECK ' + JSON.stringify(m);
+    let o = document.getElementById('check'); if (!o) { o = document.createElement('div'); o.id = 'check'; document.body.append(o); }
+    o.textContent = (m.ok ? 'FITS ' : 'OVERFLOW ') + JSON.stringify(m);
+  }, 600);
+}
+
+/* ---------------------------------------------------------------- input: mouse, keyboard */
+function go(k) {
+  if (!ORDER.includes(k) || k === S.s) return;
+  S.s = k; S.q = 0;
+  render(true);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.go) go(+b.dataset.go);
+  else if (b.id === 'back') go(S.s - 1);
+  else if (b.id === 'next') go(S.s + 1);
+  else if (b.dataset.themeSet) { S.theme = b.dataset.themeSet; render(); }
+  else if (b.id === 'c-ok') { S.q = S.q ? 0 : 1; render(); $('c-ok').focus(); }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowRight') go(S.s + 1);
+  if (e.key === 'ArrowLeft') go(S.s - 1);
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+addEventListener('resize', () => { if (q.has('check')) render(); });
+document.fonts?.ready.then(() => render());
+render();
+for (const id of (q.get('do') || '').split(',').filter(Boolean)) document.getElementById(id)?.click();
+</script>
+</body>
+</html>

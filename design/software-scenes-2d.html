@@ -1,0 +1,719 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Software scenes · 2D trial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&family=JetBrains+Mono:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Trial page (2026-11-30). The first slice of design/software-illustration-plan.md (Scene 1, and the memory step of
+   Scene 2) drawn in 2D, to judge the look, the three linked views and the two figure styles before anything goes into
+   the app. Throwaway: the app version will be built in src/ with its checks.
+   Colours come from tokens.css, except: people (neutral greys: never a job colour, since colour means a part's job),
+   and the pictures of real screens, sky, gold contacts and metal (fixed, as they look in real life). */
+:root {
+  --p-skin: var(--sheet); --p-hair: #2E2622;
+  --p-dara: #B9B1A6; --p-dara-far: #A39A8E; --p-dara-legs: #4B4640; --p-dara-legs-far: #3D3934;
+  --p-tech: #7E858C; --p-tech-far: #6B7177; --p-tech-legs: #3A3F45; --p-tech-legs-far: #2F3338;
+  --sky-day: #CFE3F2; --sky-night: #1D2740; --gold: #C9A447; --metal: #A7ADB3; --lamp: rgba(255, 214, 120, .30);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --p-dara: #8A8277; --p-dara-far: #746D63; --p-dara-legs: #57514A; --p-dara-legs-far: #49443E;
+    --p-tech: #5E656C; --p-tech-far: #50565C; --p-tech-legs: #43484E; --p-tech-legs-far: #383C41;
+    --sky-day: #3A5670; --lamp: rgba(255, 214, 120, .18);
+  }
+}
+:root[data-theme="dark"] {
+  --p-dara: #8A8277; --p-dara-far: #746D63; --p-dara-legs: #57514A; --p-dara-legs-far: #49443E;
+  --p-tech: #5E656C; --p-tech-far: #50565C; --p-tech-legs: #43484E; --p-tech-legs-far: #383C41;
+  --sky-day: #3A5670; --lamp: rgba(255, 214, 120, .18);
+}
+
+* { box-sizing: border-box; }
+html { background: var(--paper); }
+body { margin: 0; background: var(--paper); color: var(--ink); font: var(--t-body); height: 100vh; display: flex; flex-direction: column; }
+:focus-visible { outline: 3px solid var(--marker-strong); outline-offset: 2px; }
+h1, h2, p { margin: 0; }
+
+.top { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 8px 16px; border-bottom: var(--bw) solid var(--edge); background: var(--sheet); }
+.brand { font: 800 16px/20px var(--font-mono); white-space: nowrap; }
+.top h1 { font: 700 15px/20px var(--font-mono); }
+.top h1 small { display: block; font: var(--t-hint); color: var(--muted); }
+.trial { font: 700 12px/16px var(--font-mono); padding: 3px 10px; border-radius: var(--r-chip); border: var(--bw-fine) solid var(--edge); background: var(--warn-soft); color: var(--warn); }
+.spacer { flex: 1; }
+.ctl { display: inline-flex; align-items: center; gap: 8px; font: var(--t-small); color: var(--muted); }
+.seg { display: inline-flex; gap: 3px; padding: 3px; border: var(--bw) solid var(--edge); border-radius: 10px; background: var(--sheet); box-shadow: var(--pop-sm); }
+.seg button { font: var(--t-ui); border: var(--bw) solid transparent; border-radius: 7px; background: transparent; color: var(--ink); padding: 4px 12px; min-height: 44px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--marker); color: var(--marker-ink); border-color: var(--edge); font-weight: 700; }
+
+.ribbon { display: flex; gap: 8px; padding: 8px 16px 0; margin: 0; list-style: none; flex-wrap: wrap; }
+.ribbon li { font: 600 13px/18px var(--font-mono); padding: 6px 12px; border: var(--bw-fine) solid var(--edge); border-radius: var(--r-chip); background: var(--sheet); color: var(--ink); }
+.ribbon li[aria-current="step"] { background: var(--marker); color: var(--marker-ink); }
+.ribbon li.off { border-style: dashed; color: var(--muted); background: transparent; }
+
+.stage-wrap { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 16px; padding: 10px 16px 14px; }
+.board { min-height: 0; min-width: 0; border: var(--bw) solid var(--edge); border-radius: var(--r-panel); background: var(--stage); box-shadow: var(--pop); padding: 6px; display: flex; }
+.board svg { width: 100%; height: 100%; display: block; }
+.card { min-height: 0; border: var(--bw) solid var(--edge); border-radius: var(--r-panel); background: var(--sheet); box-shadow: var(--pop); padding: 12px 18px; display: flex; flex-direction: column; gap: 6px; overflow: auto; }
+.card .count { font: var(--t-hint); color: var(--muted); }
+.card h2 { font: 700 20px/26px var(--font-mono); }
+.card .what { font: var(--t-body-sm); }
+.card .example { font: var(--t-body-sm); color: var(--muted); }
+.hook { font: 400 15px/22px var(--font-prose); padding: 6px 10px; border-left: 4px solid var(--marker-strong); background: var(--marker-soft); border-radius: 6px; }
+.hook b { display: block; font-weight: 700; }
+.words { margin: 0; display: grid; gap: 3px; font: 400 14px/20px var(--font-prose); }
+.words div { padding-left: 10px; border-left: 2px solid var(--line); }
+.words dt { display: inline; font-weight: 700; }
+.words dd { display: inline; margin: 0; }
+.words dt::after { content: ": "; }
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls:empty { display: none; }
+.btn { font: var(--t-ui); display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; white-space: nowrap;
+  border: var(--bw) solid var(--edge); border-radius: var(--r-control); background: var(--sheet); color: var(--ink); box-shadow: var(--pop-sm); cursor: pointer;
+  transition: transform var(--dur-press) var(--ease), box-shadow var(--dur-press) var(--ease); }
+.btn:hover:not(:disabled) { transform: var(--lift); box-shadow: var(--pop); }
+.btn:disabled { opacity: .45; cursor: default; box-shadow: none; }
+.btn[aria-pressed="true"] { background: var(--bad-soft); }
+a.btn { text-decoration: none; }
+.btn--primary { background: var(--marker); color: var(--marker-ink); font-weight: 700; }
+.readout { font: 400 15px/22px var(--font-prose); padding: 6px 10px; border-radius: 8px; background: var(--sunken); }
+.readout:empty { display: none; }
+.readout[data-warn="1"] { background: var(--warn-soft); }
+#check { position: fixed; left: 4px; bottom: 4px; font: 700 12px/16px var(--font-mono); background: #000; color: #0f0; padding: 2px 6px; z-index: 9; }
+.nav { display: flex; align-items: center; gap: 8px; margin-top: auto; padding-top: 4px; }
+.dots { display: flex; gap: 6px; flex: 1; justify-content: center; }
+.dots button { font: 600 13px/1 var(--font-mono); min-width: 44px; min-height: 44px; border-radius: var(--r-control); border: var(--bw-fine) solid var(--edge); background: var(--sheet); color: var(--ink); cursor: pointer; }
+.dots button[aria-current="step"] { background: var(--marker); color: var(--marker-ink); font-weight: 800; }
+.note { font: var(--t-hint); color: var(--muted); }
+
+/* the picture */
+.panel { fill: var(--sheet); stroke: var(--edge); stroke-width: 2; }
+.panel-drop { fill: var(--drop); }
+.ph { font: 700 13px var(--font-mono); fill: var(--ink); }
+.ph-hint { font: 500 12px var(--font-mono); fill: var(--muted); }
+.lbl { font: 700 12px var(--font-mono); fill: var(--ink); }
+.lbl-dim { font: 700 12px var(--font-mono); fill: var(--muted); }
+.seg-t { font: 600 12px var(--font-prose); fill: var(--ink); }
+.row-t { font: 600 12.5px var(--font-prose); fill: var(--ink); }
+.row-t.dim, .seg-t.dim { fill: var(--muted); }
+.seg-t.warn { fill: var(--warn); }
+.pct { font: 800 13px var(--font-mono); fill: var(--ink); }
+.pct.hot { fill: var(--warn); }
+.val { font: 500 13px var(--font-prose); fill: var(--ink); }
+.ink { stroke: var(--edge); }
+.flow { fill: none; stroke: var(--path); stroke-width: 2; }
+.flow.looks { stroke-dasharray: 2 4; }
+.chev { fill: none; stroke: var(--path); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dot { fill: var(--path); }
+.pill { fill: var(--sheet); stroke: var(--path); stroke-width: 1.5; }
+.pill-t { font: 700 12px var(--font-mono); fill: var(--path); }
+.leader { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 2 4; }
+.link { fill: none; stroke: var(--marker-strong); stroke-width: 2.5; stroke-dasharray: 6 4; }
+.link-dot { fill: var(--marker-strong); }
+.link-t { font: 700 12px var(--font-mono); fill: var(--marker-text); paint-order: stroke; stroke: var(--sheet); stroke-width: 4px; }
+.cursor { animation: blink 1s steps(1) infinite; }
+@keyframes run { to { stroke-dashoffset: -24; } }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .flow, .cursor { animation: none; } .btn { transition: none; } }
+
+@media (max-width: 767px) {
+  body { height: auto; }
+  .stage-wrap { grid-template-columns: minmax(0, 1fr); }
+  .board svg { height: auto; }
+  .nav { flex-wrap: wrap; }
+  .dots { order: -1; flex-basis: 100%; justify-content: flex-start; flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <span class="brand">Gadget Anatomy</span>
+  <h1>Software: how it runs a computer</h1>
+  <span class="trial" title="Scene 1 and the memory step of Scene 2, not in the app yet">2D trial</span>
+  <span class="spacer"></span>
+  <span class="ctl">Theme
+    <span class="seg" role="group" aria-label="Theme">
+      <button type="button" data-theme-set="light">Light</button><button type="button" data-theme-set="dark">Dark</button>
+    </span>
+  </span>
+</header>
+<ol class="ribbon" id="ribbon" aria-label="Scenes"></ol>
+<main class="stage-wrap" id="main">
+  <section class="board" aria-label="The scene, the screen and the inside of the laptop">
+    <svg id="pic" viewBox="0 0 860 600" role="img" aria-labelledby="pic-title"><title id="pic-title"></title></svg>
+  </section>
+  <aside class="card">
+    <p class="count" id="count"></p>
+    <h2 id="title" tabindex="-1"></h2>
+    <p class="what" id="what"></p>
+    <p class="example" id="example"></p>
+    <div class="hook" id="hook"></div>
+    <div class="controls" id="controls"></div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+    <dl class="words" id="words"></dl>
+    <nav class="nav" aria-label="Steps">
+      <button class="btn" type="button" id="back">Back</button>
+      <div class="dots" id="dots"></div>
+      <button class="btn btn--primary" type="button" id="next">Next</button>
+    </nav>
+    <p class="note">Product names are examples only. Not affiliated with Microsoft, Google or Spotify.</p>
+  </aside>
+</main>
+
+<script>
+/* ---------------------------------------------------------------- words (all text lives here, none in the drawing code) */
+const T = {
+  scenes: [
+    { n: 1, name: 'No operating system', steps: ['1.1', '1.2', '1.3'] },
+    { n: 2, name: 'Four apps open', steps: ['2.2'] },
+    { n: 3, name: '1 folder or 30', steps: [] },
+    { n: 4, name: 'Four problems', steps: [] },
+  ],
+  links: { screen: 'its screen', inside: 'inside it' },
+  panels: { screen: "On Dara's screen", inside: "Inside Dara's laptop", insideHint: 'seen from above, bottom cover off, simplified' },
+  parts: {
+    cpu: 'CPU · Process', ram: 'RAM · Memory', ssd: 'SSD · Storage', chip: 'Firmware chip · Storage',
+    wifi: 'Wi-Fi card · Communicate', board: 'Main board · Connect and power', usbPort: 'USB port', usbStick: 'USB stick',
+  },
+  readouts: { cpu: 'CPU is running', ram: 'What RAM holds (indicative)', inUse: 'RAM in use', ssd: 'What the SSD holds', full: 'full' },
+  screens: {
+    firmware: ['No bootable device found.', 'Insert a startup disk', 'and press any key.'],
+    installer: { title: 'Installing the operating system', items: ['Copying files', 'Setting up the system', 'Finishing'], hint: 'Do not turn off the laptop.' },
+    report: 'Lab report', results: 'Results', browser: 'Science sources', music: 'Music', slides: 'Biology slides', sheet: 'Results',
+  },
+  names: { dara: 'Dara', tech: 'Technician' },
+  flows: { starts: 'starts first', looks: 'looks for an OS', copies: 'copies the OS', loads: 'loads', runs: 'runs', moves: 'moves out' },
+  steps: {
+    '1.1': {
+      place: 'shop', where: 'Computer shop · Saturday', title: 'A laptop with no operating system',
+      what: 'Dara buys a laptop sold without an operating system. It has power, but only the firmware runs: it finds no operating system on the SSD and stops with a message (the wording differs between makers).',
+      words: [['Firmware', 'a small start-up program kept on a chip on the main board. It runs first, every time.'],
+              ['Operating system (OS)', 'the set of programs that runs the computer and lets other programs use its hardware.'],
+              ['SSD', "the laptop's storage. It keeps programs and files when the power is off."]],
+      alt: 'At a shop counter, a technician and Dara look at a new laptop. Its screen says no bootable device was found. Inside, the firmware chip starts the CPU, which finds the SSD empty.',
+    },
+    '1.2': {
+      place: 'shop', where: 'Computer shop · Saturday', title: 'The technician installs an operating system',
+      what: 'The technician plugs in a bootable USB stick, and the firmware starts the installer on it. The installer copies the operating system onto the SSD.',
+      more: ['See every step of an install', 'install-os-2d.html?s=1'],
+      words: [['Bootable USB stick', 'a USB stick holding a program the firmware can start: here, an installer.'],
+              ['Installer', 'a program that copies software onto a computer and sets it up.']],
+      alt: 'The technician types on the laptop with a USB stick plugged in. The screen shows the installer. Inside, the operating system is copied from the USB stick onto the SSD.',
+    },
+    '1.3': {
+      place: 'home', night: false, where: 'At home · Saturday evening', title: 'System software and application software',
+      what: 'Now the firmware starts the operating system every time, and Dara installs a word processor and a spreadsheet for the lab report.',
+      hook: ['Is Excel the same kind of software as Windows?', 'No. Windows is an operating system: system software that runs the computer. Excel is an application: it does a job for the user.'],
+      words: [['System software', 'runs and looks after the computer: the operating system and utility programs.'],
+              ['Application software (app)', 'does a job for the user.']],
+      removeOs: 'Remove the OS', restoreOs: 'Put the OS back',
+      tryIt: '',
+      osOff: 'No OS: the firmware finds nothing to start. The apps are still on the SSD, but nothing loads them into RAM, and they need the OS to use the screen, keyboard and files.',
+      alt: 'Dara types at a desk at home. The screen shows a word processor and a spreadsheet. Inside, the SSD holds the operating system and both apps; they are loaded into RAM and run by the CPU.',
+      altOff: 'The operating system is removed: the screen shows the firmware message again, and inside the apps sit unused on the SSD.',
+    },
+    '2.2': {
+      place: 'home', night: true, where: 'At home · Sunday, 9:00 PM', title: 'Memory management: sharing RAM',
+      what: 'Every open program needs space in RAM, the fast memory the CPU works from. The OS gives each program its space and takes it back when the program closes.',
+      example: 'Example: Spotify, Chrome, PowerPoint and Excel all open.',
+      words: [['RAM', 'fast working memory. It empties when the power goes off.'],
+              ['Virtual memory', 'space on the SSD used as extra memory when RAM is full. On Windows it is the page file, a hidden file: C:\\pagefile.sys.']],
+      openTab: 'Open a tab', closeTabs: 'Close extra tabs', useSheet: 'Use spreadsheet',
+      say: {
+        room: 'RAM has room for everything open. Open more tabs to fill it.',
+        full: 'RAM is full. Open one more tab and see what the OS does.',
+        moved: (list) => `RAM was full, so the OS moved parts of memory not in use right now, from ${list}, to the page file. Nothing closed, but using them again is slower.`,
+        closed: 'Closing tabs gave their RAM back at once. What sits in the page file comes back when Dara next uses it.',
+        back: (moved) => `The OS read the spreadsheet back from the SSD into RAM: this is the moment it feels slower.${moved ? ` To make room, it moved part of ${moved} out.` : ''}`,
+        ready: 'The spreadsheet is already in RAM, so it is ready at once.',
+      },
+      seg: { os: 'Operating system', music: 'Music player', slides: 'Slides app', sheet: 'Spreadsheet', browser: 'Browser', tabs: (n) => `Browser tabs (${n})` },
+      listNames: { sheet: 'the spreadsheet', slides: 'the slides', tabs: () => 'older tabs' },
+      pf: { sheet: 'spreadsheet (part)', slides: 'slides (part)', tabs: (n) => n === 1 ? '1 older tab (part)' : `${n} older tabs (parts)` },
+      rows: { all: 'Operating system and apps', page: 'Page file', empty: 'empty' },
+      alt: 'Dara works at night with four apps open. Inside, a bar shows what RAM holds; when it is full, the OS moves parts of memory to the page file on the SSD.',
+    },
+  },
+  ram13: [['Operating system', 7], ['Word processor', 4], ['Spreadsheet', 3]],
+  ssd: { empty: 'Empty: no operating system', copying: 'Operating system (being copied)', os: 'Operating system', word: 'Word processor', sheet: 'Spreadsheet',
+         cannot: ' (cannot start)', noOs: 'No operating system' },
+  running: { firmware: 'firmware', installer: 'the installer', two: 'the OS and two apps, in turns', four: 'the OS and four apps, in turns' },
+  ramFirmware: 'Firmware', ramInstaller: 'Installer',
+  pageHere: ['page file is stored', 'in these flash chips'],
+};
+
+/* ---------------------------------------------------------------- state, from the address (every state has a link) */
+const ORDER = ['1.1', '1.2', '1.3', '2.2'];
+const CAP = 24;            // RAM bar units (indicative)
+const UNIT = 360 / CAP;    // px per unit
+const MAX_TABS = 6;
+const q = new URLSearchParams(location.search);
+const S = {
+  s: ORDER.includes(q.get('s')) ? q.get('s') : '1.1',
+  os: q.get('os') !== 'off',
+  tabs: Math.min(MAX_TABS, Math.max(3, parseInt(q.get('tabs') || '3', 10) || 3)),
+  sheetUsed: false,
+  moved: {},               // units of each program's memory now in the page file: { sheet: 2, t1: 1, ... }
+  last: '',
+  justMoved: [],
+  fig: 'body',              // the instructor chose the simple body (2026-11-30)
+  theme: ['light', 'dark'].includes(q.get('theme')) ? q.get('theme') : '',
+};
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* RAM model for step 2.2: each program's memory in units. When RAM is full, the OS moves parts of the memory of
+   programs not in use right now to the page file: never all of a program, and never the one in use. */
+function ramItems() {
+  const it = [{ id: 'os', n: 7 }, { id: 'music', n: 2 }, { id: 'slides', n: 2, can: S.sheetUsed ? 1 : 0 },
+              { id: 'sheet', n: 3, can: S.sheetUsed ? 0 : 2 }, { id: 'browser', n: 3 }];
+  for (let i = 1; i <= S.tabs; i++) it.push({ id: 't' + i, n: 2, can: i === S.tabs ? 0 : 1 });
+  return it;
+}
+const inRam = (x) => x.n - (S.moved[x.id] || 0);
+const ramUsed = () => ramItems().reduce((a, x) => a + inRam(x), 0);
+function rebalance() {
+  const items = ramItems(), moved = [];
+  const order = [...items.filter((x) => x.id === 'sheet' || x.id === 'slides'), ...items.filter((x) => x.id[0] === 't')];
+  for (const x of order) {
+    while (ramUsed() > CAP && (S.moved[x.id] || 0) < (x.can || 0)) {
+      S.moved[x.id] = (S.moved[x.id] || 0) + 1;
+      if (!moved.includes(x.id)) moved.push(x.id);
+    }
+  }
+  return moved;
+}
+const movedIds = () => ramItems().map((x) => x.id).filter((id) => S.moved[id] > 0);
+function listText(ids) {
+  const n = T.steps['2.2'].listNames, out = [];
+  if (ids.includes('sheet')) out.push(n.sheet);
+  if (ids.includes('slides')) out.push(n.slides);
+  const tabs = ids.filter((id) => id[0] === 't').map((id) => +id.slice(1)).sort((a, b) => a - b);
+  if (tabs.length) out.push(n.tabs(tabs));
+  return out.length < 2 ? out.join('') : `${out.slice(0, -1).join(', ')} and ${out[out.length - 1]}`;
+}
+// a link that opens 2.2 with tabs=N replays the presses, so the state is the same as clicking
+if (S.s === '2.2' && S.tabs > 3) { const n = S.tabs; S.tabs = 3; for (let i = 3; i < n; i++) { S.tabs++; S.justMoved = rebalance(); } S.last = 'open'; }
+// label widths, measured in the label's own font
+const meas = document.createElement('canvas').getContext('2d');
+const textW = (t) => { meas.font = '600 12px "IBM Plex Sans", "Segoe UI", sans-serif'; return meas.measureText(t).width; };
+
+/* ---------------------------------------------------------------- people: a skeleton posed from joint angles */
+const L = { torso: 50, neck: 5, head: 12, ua: 27, fa: 25, th: 37, sh: 40 };
+const POSES = {
+  stand:     { torso: 0,  arm: [8, 4],   farArm: [-8, -12], leg: [4, 0],   farLeg: [-5, -3] },
+  standType: { torso: 12, arm: [32, 82], farArm: [26, 76],  leg: [3, 0],   farLeg: [-4, -2] },
+  sitType:   { torso: 14, arm: [38, 78], farArm: [32, 72],  leg: [88, 6],  farLeg: [84, 2] },
+};
+const rad = (d) => d * Math.PI / 180;
+function person(o) {
+  const p = POSES[o.pose], f = o.f, P = [o.x, o.y];
+  const up = (t, len, from) => [from[0] + Math.sin(rad(t)) * len * f, from[1] - Math.cos(rad(t)) * len];
+  const dn = (a, len, from) => [from[0] + Math.sin(rad(a)) * len * f, from[1] + Math.cos(rad(a)) * len];
+  const Sh = up(p.torso, L.torso, P), H = up(p.torso, L.torso + L.neck + L.head, P);
+  const limb = (from, a, l1, l2) => { const m = dn(a[0], l1, from); return [from, m, dn(a[1], l2, m)]; };
+  const arm = limb(Sh, p.arm, L.ua, L.fa), farArm = limb(Sh, p.farArm, L.ua, L.fa);
+  const leg = limb(P, p.leg, L.th, L.sh), farLeg = limb(P, p.farLeg, L.th, L.sh);
+  const pts = (a) => a.map((q) => q.map((v) => v.toFixed(1)).join(' ')).join(' L');
+  const c = o.who === 'dara' ? { s: '--p-dara', sf: '--p-dara-far', l: '--p-dara-legs', lf: '--p-dara-legs-far' }
+                             : { s: '--p-tech', sf: '--p-tech-far', l: '--p-tech-legs', lf: '--p-tech-legs-far' };
+  let g = '';
+  if (o.kind === 'stick') {
+    const line = (a) => `<path d="M${pts(a)}" fill="none" stroke="var(--edge)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const neckTop = up(p.torso, L.torso + L.neck, P);
+    g += line(farLeg) + line(farArm) + line([P, neckTop]) + line(leg) + line(arm);
+    g += `<circle cx="${H[0]}" cy="${H[1]}" r="${L.head - 1}" fill="var(--sheet)" stroke="var(--edge)" stroke-width="3.2"/>`;
+  } else {
+    const cap = (a, col, w) => `<path d="M${pts(a)}" fill="none" stroke="var(--edge)" stroke-width="${w + 3.5}" stroke-linecap="round" stroke-linejoin="round"/>` +
+                               `<path d="M${pts(a)}" fill="none" stroke="var(${col})" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const shoe = (q) => `<ellipse cx="${q[0] + 5 * f}" cy="${q[1] + 3}" rx="8" ry="4" fill="var(--edge)"/>`;
+    const hand = (q) => `<circle cx="${q[0]}" cy="${q[1]}" r="4.6" fill="var(--p-skin)" stroke="var(--edge)" stroke-width="1.6"/>`;
+    g += shoe(farLeg[2]) + cap(farLeg, c.lf, 9) + cap(farArm, c.sf, 8.5) + hand(farArm[2]);
+    g += cap([Sh, P], c.s, 24);
+    g += shoe(leg[2]) + cap(leg, c.l, 9.5);
+    g += `<circle cx="${H[0]}" cy="${H[1]}" r="${L.head}" fill="var(--p-skin)" stroke="var(--edge)" stroke-width="2"/>`;
+    const hair = o.who === 'dara'
+      ? 'M -13 3 C -15 -9 -7 -16 1 -15 C 9 -14 14 -8 13 -2 C 8 -6 3 -8 -2 -7 C -4 -2 -5 4 -6 11 C -10 12 -13 8 -13 3 Z'
+      : 'M -12 -1 C -13 -10 -6 -15 1 -14.5 C 8 -14 12 -10 12.5 -5 C 6 -9 -1 -9 -5 -6 C -7 -4 -8 -2 -9 1 Z';
+    g += `<path d="${hair}" transform="translate(${H[0]} ${H[1]}) scale(${f} 1)" fill="var(--p-hair)" stroke="var(--edge)" stroke-width="1.4"/>`;
+    g += cap(arm, c.s, 9) + hand(arm[2]);
+  }
+  g += `<circle cx="${H[0] + 6 * f}" cy="${H[1] - 1}" r="1.6" fill="var(--edge)"/>`;
+  if (o.who === 'tech') {   // a lanyard and badge tell the technician apart
+    const a = up(p.torso, 3, Sh), b = [Sh[0] + 9 * f, Sh[1] + 15];
+    g += `<path d="M${a[0]} ${a[1]} L${b[0]} ${b[1] - 4}" stroke="var(--edge)" stroke-width="1.6"/>` +
+         `<rect x="${b[0] - 4}" y="${b[1] - 4}" width="8" height="11" rx="1.5" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.6"/>`;
+  }
+  g += `<text class="lbl" x="${o.x}" y="${o.floor + 15}" text-anchor="middle">${esc(o.name)}</text>`;   // names stand under the floor line
+  return `<g>${g}</g>`;
+}
+
+/* ---------------------------------------------------------------- panel A: the real situation */
+function laptopSide(base, dir, on) {
+  // side view: a thin base and a screen tilted back 12 degrees; dir = the side the screen faces (+1 right, -1 left)
+  const [x0, y0] = base, w = 58, hingeX = dir > 0 ? x0 : x0 + w;
+  const top = [hingeX - Math.sin(rad(12)) * 46 * dir, y0 - Math.cos(rad(12)) * 46];
+  const scr = `<path d="M${hingeX} ${y0} L${top[0]} ${top[1]}" stroke="var(--edge)" stroke-width="5" stroke-linecap="round"/>` +
+              (on ? `<path d="M${hingeX + 3 * dir} ${y0 - 4} L${top[0] + 3 * dir} ${top[1] + 4}" stroke="#7FB2E5" stroke-width="2" stroke-linecap="round"/>` : '');
+  return { svg: `<rect x="${x0}" y="${y0 - 2}" width="${w}" height="6" rx="2" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.6"/>${scr}`,
+           screen: [(hingeX + top[0]) / 2, (y0 + top[1]) / 2], base: [x0 + w / 2, y0 + 4] };
+}
+const SCENE_K = 1.12, SCENE_C = [200, 268];   // the scene drawn 12% larger, about the floor's middle
+const SCENE_T = `translate(${SCENE_C[0]} ${SCENE_C[1]}) scale(${SCENE_K}) translate(${-SCENE_C[0]} ${-SCENE_C[1]})`;
+const sc = (q) => [SCENE_C[0] + (q[0] - SCENE_C[0]) * SCENE_K, SCENE_C[1] + (q[1] - SCENE_C[1]) * SCENE_K];
+function panelA(st) {
+  const fig = S.fig, step = st.key;
+  let g = `<rect class="panel-drop" x="3" y="3" width="400" height="292" rx="12"/><rect class="panel" x="0" y="0" width="400" height="292" rx="12"/>`;
+  g += `<text class="ph" x="16" y="24">${esc(st.where)}</text>`;
+  g += `<clipPath id="pa"><rect x="2" y="32" width="396" height="258" rx="10"/></clipPath><g clip-path="url(#pa)"><g transform="${SCENE_T}">`;
+  g += `<line x1="0" y1="268" x2="400" y2="268" stroke="var(--edge)" stroke-width="2"/>`;
+  let lap;
+  if (st.place === 'shop') {
+    // a wall shelf of boxed products, the counter, the technician behind it and Dara in front
+    g += `<line x1="40" y1="96" x2="212" y2="96" stroke="var(--edge)" stroke-width="3"/>`;
+    for (const [x, w, h] of [[46, 34, 30], [86, 44, 22], [136, 30, 34], [172, 34, 26]])
+      g += `<rect x="${x}" y="${96 - h}" width="${w}" height="${h}" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/>`;
+    g += person({ x: 306, y: 191, f: -1, pose: step === '1.2' ? 'standType' : 'stand', kind: fig, who: 'tech', name: T.names.tech, floor: 268 });
+    g += `<rect x="186" y="186" width="144" height="82" fill="var(--sheet)" stroke="var(--edge)" stroke-width="2"/>`;
+    g += `<rect x="180" y="180" width="156" height="8" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="2"/>`;
+    lap = laptopSide([232, 178], 1, true);
+    g += lap.svg;
+    if (step === '1.2') g += `<rect x="290" y="175" width="14" height="5" rx="1.5" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.4"/>` +
+                             `<text class="lbl" x="300" y="210" text-anchor="middle">${esc(T.parts.usbStick)}</text><path class="leader" d="M298 198 L297 182"/>`;
+    g += person({ x: 110, y: 189, f: 1, pose: 'stand', kind: fig, who: 'dara', name: T.names.dara, floor: 268 });
+  } else {
+    // home: a window, a desk with the laptop, a lamp and a phone, the chair
+    g += `<rect x="236" y="60" width="110" height="80" rx="3" fill="var(${st.night ? '--sky-night' : '--sky-day'})" stroke="var(--edge)" stroke-width="2"/>` +
+         `<line x1="291" y1="60" x2="291" y2="140" stroke="var(--edge)" stroke-width="2"/>`;
+    if (st.night) g += `<circle cx="322" cy="84" r="9" fill="#F2E6B8"/><circle cx="327" cy="80" r="8" fill="var(--sky-night)"/>` +
+                       `<path d="M350 206 L320 176 L366 168 Z" fill="var(--lamp)"/>`;
+    g += `<rect x="186" y="214" width="8" height="54" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/><rect x="368" y="214" width="8" height="54" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/>`;
+    // chair
+    g += `<rect x="96" y="150" width="7" height="78" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/>` +
+         `<rect x="96" y="224" width="72" height="7" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/>` +
+         `<path d="M132 231 L132 256 M112 266 L152 266 M132 256 L112 266 M132 256 L152 266" stroke="var(--edge)" stroke-width="2.4" fill="none"/>`;
+    g += person({ x: 146, y: 221, f: 1, pose: 'sitType', kind: fig, who: 'dara', name: T.names.dara, floor: 268 });
+    g += `<rect x="180" y="208" width="200" height="8" rx="2" fill="var(--sunken)" stroke="var(--edge)" stroke-width="2"/>`;
+    lap = laptopSide([194, 204], -1, true);
+    g += lap.svg;
+    g += `<rect x="290" y="202" width="22" height="4" rx="1.5" fill="var(--edge)"/>`;            // phone
+    g += `<path d="M336 206 L348 206 M342 206 L334 182 L348 168" stroke="var(--edge)" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+         `<path d="M338 172 L358 164 L362 176 Z" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.8"/>`;  // lamp
+  }
+  g += `</g></g>`;
+  return { g, lap: { screen: sc(lap.screen), base: sc(lap.base) } };
+}
+
+/* ---------------------------------------------------------------- panel B: the screen, drawn generic (no copied interface) */
+function screen(kind) {
+  const X = 444, Y = 46, W = 388, H = 226;
+  let g = '';
+  const win = (x, y, w, h, title, body) => `<g><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#FFFFFF" stroke="#9AA4AE" stroke-width="1.2"/>` +
+    `<rect x="${x}" y="${y}" width="${w}" height="18" rx="4" fill="#EEF1F4"/><rect x="${x}" y="${y + 14}" width="${w}" height="4" fill="#EEF1F4"/>` +
+    `<text x="${x + 8}" y="${y + 13}" style="font: 600 11px var(--font-prose)" fill="#2A3138">${esc(title)}</text>` +
+    `<path d="M${x + w - 34} ${y + 9} h6 M${x + w - 22} ${y + 6} h6 v6 h-6 z M${x + w - 10} ${y + 6} l6 6 M${x + w - 4} ${y + 6} l-6 6" stroke="#5F6A75" stroke-width="1.2" fill="none"/>${body}</g>`;
+  const lines = (x, y, w, n, gap = 9) => Array.from({ length: n }, (_, i) => `<rect x="${x}" y="${y + i * gap}" width="${w * (i % 3 === 2 ? 0.6 : 1)}" height="3.5" rx="1.5" fill="#C3CAD1"/>`).join('');
+  const desktop = () => `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#3D6B8A"/><path d="M${X} ${Y + 170} C ${X + 120} ${Y + 130}, ${X + 250} ${Y + 190}, ${X + W} ${Y + 150} L${X + W} ${Y + H} L${X} ${Y + H} Z" fill="#4F7F9E"/>`;
+  const taskbar = (n) => `<rect x="${X}" y="${Y + H - 20}" width="${W}" height="20" fill="#E8ECF0"/><circle cx="${X + 14}" cy="${Y + H - 10}" r="6" fill="#5A6670"/>` +
+    Array.from({ length: n }, (_, i) => `<rect x="${X + 30 + i * 22}" y="${Y + H - 17}" width="15" height="14" rx="3" fill="#B8C1CA"/><rect x="${X + 34 + i * 22}" y="${Y + H - 2.5}" width="7" height="2" rx="1" fill="#3C7AE0"/>`).join('');
+  if (kind === 'firmware') {
+    g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#0C0C0C"/>`;
+    T.screens.firmware.forEach((t, i) => { g += `<text x="${X + 22}" y="${Y + 42 + i * 24}" style="font: 500 15px var(--font-mono)" fill="#E6E6E6">${esc(t)}</text>`; });
+    g += `<rect class="cursor" x="${X + 22}" y="${Y + 98}" width="9" height="16" fill="#E6E6E6"/>`;
+  } else if (kind === 'installer') {
+    const s = T.screens.installer;
+    g += `<rect x="${X}" y="${Y}" width="${W}" height="${H}" fill="#DDE4EA"/>`;
+    g += `<rect x="${X + 34}" y="${Y + 22}" width="${W - 68}" height="${H - 44}" rx="6" fill="#FFFFFF" stroke="#9AA4AE" stroke-width="1.2"/>`;
+    g += `<text x="${X + 54}" y="${Y + 54}" style="font: 700 15px var(--font-prose)" fill="#1D2329">${esc(s.title)}</text>`;
+    s.items.forEach((t, i) => {
+      const done = i === 0, now = i === 1;
+      g += `<text x="${X + 54}" y="${Y + 86 + i * 22}" style="font: ${now ? 700 : 500} 13px var(--font-prose)" fill="${done ? '#2F7D4A' : now ? '#1D2329' : '#7A838C'}">${done ? '✓ ' : now ? '› ' : '  '}${esc(t)}</text>`;
+    });
+    g += `<rect x="${X + 54}" y="${Y + 152}" width="${W - 108}" height="9" rx="4.5" fill="#DFE4E9"/><rect x="${X + 54}" y="${Y + 152}" width="${(W - 108) * 0.55}" height="9" rx="4.5" fill="#3C7AE0"/>`;
+    g += `<text x="${X + 54}" y="${Y + 182}" style="font: 500 12px var(--font-prose)" fill="#5C6670">${esc(s.hint)}</text>`;
+  } else if (kind === 'two') {
+    g += desktop();
+    g += win(X + 14, Y + 12, 222, 176, T.screens.report,
+      `<rect x="${X + 28}" y="${Y + 36}" width="194" height="144" fill="#FBFBFB" stroke="#E1E5EA"/><rect x="${X + 40}" y="${Y + 46}" width="110" height="6" rx="2" fill="#7D8894"/>${lines(X + 40, Y + 62, 168, 12)}`);
+    let cells = '';
+    for (let r = 0; r < 5; r++) for (let c = 0; c < 4; c++) cells += `<rect x="${X + 200 + c * 40}" y="${Y + 82 + r * 14}" width="40" height="14" fill="${r === 0 ? '#EEF1F4' : '#FFFFFF'}" stroke="#D3D9DF" stroke-width=".8"/>`;
+    g += win(X + 190, Y + 58, 186, 140, T.screens.results,
+      `${cells}<rect x="${X + 212}" y="${Y + 176}" width="12" height="14" fill="#5B8FD6"/><rect x="${X + 230}" y="${Y + 166}" width="12" height="24" fill="#5B8FD6"/><rect x="${X + 248}" y="${Y + 158}" width="12" height="32" fill="#5B8FD6"/>`);
+    g += taskbar(2);
+  } else if (kind === 'four') {
+    g += desktop();
+    g += win(X + 8, Y + 8, 170, 100, T.screens.slides, `<rect x="${X + 20}" y="${Y + 34}" width="146" height="66" fill="#FBFBFB" stroke="#E1E5EA"/>`);
+    g += win(X + 196, Y + 6, 184, 80, T.screens.sheet, lines(X + 206, Y + 34, 160, 5));
+    const n = S.tabs, bx = X + 22, bw = 344, tw = Math.min(70, (bw - 10) / n);
+    let tabs = '';
+    for (let i = 0; i < n; i++) tabs += `<rect x="${bx + 6 + i * tw}" y="${Y + 52}" width="${tw - 3}" height="15" rx="3" fill="${i === n - 1 ? '#FFFFFF' : '#D5DCE3'}" stroke="#9AA4AE" stroke-width=".8"/>`;
+    g += `<rect x="${bx}" y="${Y + 48}" width="${bw}" height="152" rx="4" fill="#FFFFFF" stroke="#9AA4AE" stroke-width="1.2"/><rect x="${bx}" y="${Y + 48}" width="${bw}" height="22" rx="4" fill="#EEF1F4"/>${tabs}` +
+         `<rect x="${bx + 8}" y="${Y + 74}" width="${bw - 16}" height="12" rx="6" fill="#EEF1F4"/><text x="${bx + 18}" y="${Y + 84}" style="font: 500 10.5px var(--font-prose)" fill="#5C6670">${esc(T.screens.browser)}</text>` +
+         `<rect x="${bx + 14}" y="${Y + 96}" width="150" height="7" rx="2" fill="#7D8894"/>${lines(bx + 14, Y + 112, 170, 8)}<rect x="${bx + 200}" y="${Y + 96}" width="128" height="80" rx="3" fill="#D5DCE3"/>`;
+    g += win(X + 262, Y + 146, 118, 52, T.screens.music,
+      `<path d="M${X + 274} ${Y + 172} l9 5.5 l-9 5.5 z" fill="#2A3138"/><rect x="${X + 292}" y="${Y + 176}" width="78" height="3" rx="1.5" fill="#C3CAD1"/><rect x="${X + 292}" y="${Y + 176}" width="34" height="3" rx="1.5" fill="#3C7AE0"/>`);
+    g += taskbar(4);
+  }
+  return g;
+}
+function panelB(st) {
+  let g = `<rect class="panel-drop" x="419" y="3" width="441" height="292" rx="12"/><rect class="panel" x="416" y="0" width="441" height="292" rx="12"/>`;
+  g += `<text class="ph" x="432" y="24">${esc(T.panels.screen)}</text>`;
+  g += `<rect x="432" y="34" width="412" height="250" rx="10" fill="#1A1A1A" stroke="var(--edge)" stroke-width="2"/>`;
+  g += `<clipPath id="disp"><rect x="444" y="46" width="388" height="226"/></clipPath><g clip-path="url(#disp)">${screen(st.screen)}</g>`;
+  return g;
+}
+
+/* ---------------------------------------------------------------- panel C: inside the laptop, and what its parts hold */
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const measurer = (() => {   // an off-screen path, to find points and directions along an arrow
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('width', '0'); svg.setAttribute('height', '0'); svg.style.position = 'absolute';
+  svg.append(path); document.body.append(svg); return path;
+})();
+function flowPath(d, label, at, looks) {
+  const w = label.length * 7.4 + 14;
+  measurer.setAttribute('d', d);
+  const len = measurer.getTotalLength();
+  let marks = '';
+  for (const f of len < 70 ? [0.45] : [0.33, 0.66]) {   // chevrons show the direction even without motion
+    const a = measurer.getPointAtLength(len * f), b = measurer.getPointAtLength(len * f + 1);
+    const ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+    marks += `<path class="chev" d="M-3 -4 L2 0 L-3 4" transform="translate(${a.x.toFixed(1)} ${a.y.toFixed(1)}) rotate(${ang.toFixed(1)})"/>`;
+  }
+  if (!looks && !REDUCED)    // two dots travel from the source to the destination
+    for (const b of ['0s', '-0.9s']) marks += `<circle class="dot" r="3"><animateMotion dur="1.8s" begin="${b}" repeatCount="indefinite" path="${d}"/></circle>`;
+  return `<path class="flow${looks ? ' looks' : ''}" d="${d}" marker-end="url(#ah)"/>${marks}` +
+         `<rect class="pill" x="${at[0] - w / 2}" y="${at[1] - 11}" width="${w}" height="18" rx="9"/><text class="pill-t" x="${at[0]}" y="${at[1] + 2}" text-anchor="middle">${esc(label)}</text>`;
+}
+const FLOWS = {
+  starts: ['M185 514 L185 450', [128, 482]],
+  looks:  ['M222 432 Q 244 446 262 466', [336, 456], true],
+  copies: ['M58 481 C 120 481, 180 487, 246 487', [150, 470]],
+  loads:  ['M380 468 L380 432', [352, 454]],
+  runs:   ['M256 428 Q 240 444 226 440', [236, 460]],
+};
+function panelC(st) {
+  let g = `<rect class="panel-drop" x="3" y="313" width="857" height="287" rx="12"/><rect class="panel" x="0" y="310" width="857" height="287" rx="12"/>`;
+  g += `<text class="ph" x="16" y="333">${esc(T.panels.inside)}</text><text class="ph-hint" x="190" y="333">${esc(T.panels.insideHint)}</text>`;
+  // the main board and its parts, top-down
+  g += `<rect x="40" y="344" width="430" height="244" rx="8" fill="var(--role-power)" stroke="var(--edge)" stroke-width="2"/>`;
+  for (const [x, y] of [[80, 380], [80, 392], [80, 404], [226, 524], [232, 524], [420, 470], [432, 470], [100, 540], [112, 540]])
+    g += `<rect x="${x}" y="${y}" width="5" height="3" fill="var(--edge)" opacity=".55"/>`;
+  g += `<path d="M220 388 L250 384 M220 414 L250 414 M200 442 L200 456 L250 478" stroke="var(--edge)" stroke-width="1" opacity=".3" fill="none"/>`;
+  // USB port on the left edge (and the stick, while it is plugged in)
+  g += `<rect x="40" y="470" width="16" height="22" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.6"/><text class="lbl" x="44" y="508">${esc(T.parts.usbPort)}</text>`;
+  if (st.usb) g += `<rect x="12" y="474" width="30" height="14" rx="3" fill="var(--sunken)" stroke="var(--edge)" stroke-width="1.6"/><rect x="40" y="476" width="10" height="10" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.2"/>` +
+                   `<text class="lbl" x="12" y="464">${esc(T.parts.usbStick)}</text>`;
+  // CPU package with its die
+  g += `<rect x="150" y="372" width="70" height="70" rx="4" fill="var(--role-process)" stroke="var(--edge)" stroke-width="2"/><rect x="168" y="390" width="34" height="34" rx="2" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.6" opacity=".8"/>` +
+       `<text class="lbl" x="150" y="364">${esc(T.parts.cpu)}</text>`;
+  // two RAM sticks: memory chips and gold contacts
+  for (const y of [372, 402]) {
+    g += `<rect x="250" y="${y}" width="150" height="24" rx="2" fill="var(--role-memory)" stroke="var(--edge)" stroke-width="1.8"/>`;
+    for (let i = 0; i < 4; i++) g += `<rect x="${262 + i * 34}" y="${y + 4}" width="24" height="11" rx="1" fill="var(--edge)" opacity=".75"/>`;
+    g += `<rect x="254" y="${y + 18}" width="142" height="4" fill="var(--gold)"/>`;
+  }
+  g += `<text class="lbl" x="270" y="442">${esc(T.parts.ram)}</text>`;
+  // M.2 SSD: controller, two flash chips, notch, screw
+  g += `<path d="M250 470 L406 470 L406 504 L250 504 L250 490 L254 490 L254 484 L250 484 Z" fill="var(--role-storage)" stroke="var(--edge)" stroke-width="1.8"/>` +
+       `<rect x="264" y="477" width="24" height="20" rx="1" fill="var(--edge)" opacity=".75"/><rect x="302" y="476" width="40" height="22" rx="1" fill="var(--edge)" opacity=".75"/><rect x="350" y="476" width="40" height="22" rx="1" fill="var(--edge)" opacity=".75"/>` +
+       `<circle cx="406" cy="487" r="5" fill="var(--metal)" stroke="var(--edge)" stroke-width="1.4"/><text class="lbl" x="250" y="520">${esc(T.parts.ssd)}</text>`;
+  // the firmware chip (an 8-pin flash chip)
+  g += `<rect x="174" y="520" width="22" height="14" rx="1.5" fill="var(--role-storage)" stroke="var(--edge)" stroke-width="1.6"/>`;
+  for (let i = 0; i < 4; i++) g += `<rect x="${177 + i * 5}" y="517" width="2" height="3" fill="var(--edge)"/><rect x="${177 + i * 5}" y="534" width="2" height="3" fill="var(--edge)"/>`;
+  g += `<text class="lbl" x="60" y="556">${esc(T.parts.chip)}</text>`;
+  // parts not at work in this slice, dimmed
+  if (st.pageHere) g += `<rect x="298" y="472" width="96" height="30" rx="3" fill="none" stroke="var(--path)" stroke-width="1.8" stroke-dasharray="4 3"/>` +
+                        `<path d="M330 503 L330 526" stroke="var(--path)" stroke-width="1.5"/>` +
+                        `<text class="lbl" x="296" y="540">${esc(T.pageHere[0])}</text><text class="lbl" x="296" y="554">${esc(T.pageHere[1])}</text>`;
+  g += `<text class="lbl-dim" x="462" y="582" text-anchor="end">${esc(T.parts.board)}</text>`;
+
+  // readouts on the right, joined to their parts
+  g += `<path class="leader" d="M250 360 L484 360"/><text class="lbl" x="490" y="364">${esc(T.readouts.cpu)}</text><text class="val" x="${490 + T.readouts.cpu.length * 7.6 + 8}" y="364">${esc(st.cpu)}</text>`;
+  const RU = 11, rowsRam = st.ram.map((r) => Array.isArray(r) ? { label: r[0], n: r[1], moved: 0 } : r);
+  const used = rowsRam.reduce((a, r) => a + r.n, 0);
+  rowsRam.push({ label: T.readouts.inUse, gauge: true });
+  const pct = Math.round(used / CAP * 100), GW = 150;
+  g += `<path class="leader" d="M402 399 L484 398"/><text class="lbl" x="490" y="386">${esc(T.readouts.ram)}</text>`;
+  rowsRam.forEach((r, i) => {
+    const y = 394 + i * 15;
+    g += `<text class="${r.gauge ? 'lbl' : 'seg-t'}" x="490" y="${y + 10}">${esc(r.label)}</text>`;
+    if (r.gauge) {   // the whole of RAM, filled to the share in use
+      g += `<rect x="600" y="${y - 1}" width="${GW}" height="13" rx="2" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.2"/>` +
+           `<rect x="600" y="${y - 1}" width="${GW * pct / 100}" height="13" rx="2" fill="${pct >= 90 ? 'var(--warn)' : 'var(--role-memory)'}" stroke="var(--edge)" stroke-width="1.2"/>` +
+           `<text class="pct${pct >= 90 ? ' hot' : ''}" x="${606 + GW}" y="${y + 10}">${pct}%${pct >= 100 ? ' · ' + esc(T.readouts.full) : ''}</text>`;
+    } else {
+      g += `<rect x="600" y="${y}" width="${r.n * RU}" height="11" rx="2" fill="var(--role-memory)" stroke="var(--edge)" stroke-width="1.2"/>`;
+      if (r.moved) g += `<rect x="${600 + r.n * RU + 1}" y="${y}" width="${r.moved * RU - 1}" height="11" rx="2" fill="none" stroke="var(--path)" stroke-width="1.4" stroke-dasharray="3 2"/>`;
+    }
+  });
+  const yS = 394 + rowsRam.length * 15 + 18;
+  let pageMid = 0;
+  g += `<path class="leader" d="M412 487 L484 ${yS - 4}"/><text class="lbl" x="490" y="${yS}">${esc(T.readouts.ssd)}</text>`;
+  st.ssd.forEach((r, i) => {
+    const y = yS + 8 + i * 28, w = 356;
+    if (r.empty) g += `<rect x="490" y="${y}" width="${w}" height="24" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="5 4"/><text class="row-t dim" x="500" y="${y + 16}">${esc(r.label)}</text>`;
+    else if (r.page) {
+      pageMid = y + 12;
+      g += `<rect x="490" y="${y}" width="${w}" height="24" rx="4" fill="var(--role-storage)" stroke="var(--edge)" stroke-width="1.5"/><text class="row-t" x="500" y="${y + 16}">${esc(r.label)}</text>`;
+      let px = 564;
+      if (!r.chips.length) g += `<text class="row-t dim" x="${px}" y="${y + 16}">${esc(r.none)}</text>`;
+      for (const c of r.chips) {
+        const cw = textW(c) + 14;
+        g += `<rect x="${px}" y="${y + 3}" width="${cw}" height="18" rx="3" fill="none" stroke="var(--path)" stroke-width="1.4" stroke-dasharray="3 2"/><text class="seg-t" x="${px + cw / 2}" y="${y + 16}" text-anchor="middle">${esc(c)}</text>`;
+        px += cw + 4;
+      }
+    } else {
+      const fillW = r.partial ? w * 0.55 : w;
+      g += `<rect x="490" y="${y}" width="${w}" height="24" rx="4" fill="var(--sheet)" stroke="var(--edge)" stroke-width="1.5" opacity="${r.dim ? .55 : 1}"/>` +
+           `<rect x="490" y="${y}" width="${fillW}" height="24" rx="4" fill="var(--role-storage)" stroke="var(--edge)" stroke-width="1.5" opacity="${r.dim ? .55 : 1}"/>` +
+           `<text class="row-t${r.dim ? ' dim' : ''}" x="500" y="${y + 16}">${esc(r.label)}</text>`;
+    }
+  });
+  // what is moving now
+  for (const f of st.flows) { const [d, at, looks] = FLOWS[f]; g += flowPath(d, T.flows[f], at, looks); }
+  if (st.movesOut) g += flowPath(`M486 446 L478 446 L478 ${pageMid} L484 ${pageMid}`, T.flows.moves, [440, 456]);
+  return g;
+}
+
+/* ---------------------------------------------------------------- one state of the step, read by every view */
+function stepState() {
+  const key = S.s, d = T.steps[key];
+  const st = { key, ...d, cpu: '', ram: [], ssd: [], flows: [], screen: 'firmware', usb: false, movesOut: false, alt: d.alt };
+  if (key === '1.1') {
+    Object.assign(st, { screen: 'firmware', cpu: T.running.firmware, ram: [[T.ramFirmware, 4]], ssd: [{ empty: true, label: T.ssd.empty }], flows: ['starts', 'looks'] });
+  } else if (key === '1.2') {
+    Object.assign(st, { screen: 'installer', usb: true, cpu: T.running.installer, ram: [[T.ramInstaller, 4]], ssd: [{ label: T.ssd.copying, partial: true }], flows: ['copies'] });
+  } else if (key === '1.3') {
+    if (S.os) Object.assign(st, { screen: 'two', cpu: T.running.two, ram: T.ram13, ssd: [{ label: T.ssd.os }, { label: T.ssd.word }, { label: T.ssd.sheet }], flows: ['loads', 'runs'] });
+    else Object.assign(st, { screen: 'firmware', cpu: T.running.firmware, ram: [[T.ramFirmware, 4]], alt: d.altOff,
+      ssd: [{ empty: true, label: T.ssd.noOs }, { label: T.ssd.word + T.ssd.cannot, dim: true }, { label: T.ssd.sheet + T.ssd.cannot, dim: true }], flows: ['starts', 'looks'] });
+  } else {
+    const items = ramItems(), sg = d.seg;
+    st.ram = items.filter((x) => x.id[0] !== 't').map((x) => ({ label: sg[x.id], n: inRam(x), moved: S.moved[x.id] || 0 }));
+    const tabs = items.filter((x) => x.id[0] === 't');
+    st.ram.push({ label: sg.tabs(S.tabs), n: tabs.reduce((a, x) => a + inRam(x), 0), moved: tabs.reduce((a, x) => a + (S.moved[x.id] || 0), 0) });
+    const chips = [];
+    if (S.moved.sheet) chips.push(d.pf.sheet);
+    if (S.moved.slides) chips.push(d.pf.slides);
+    const tabsMoved = items.filter((x) => x.id[0] === 't' && S.moved[x.id]).length;
+    if (tabsMoved) chips.push(d.pf.tabs(tabsMoved));
+    Object.assign(st, { screen: 'four', cpu: T.running.four, ssd: [{ label: d.rows.all }, { page: true, label: d.rows.page, chips, none: d.rows.empty }],
+      flows: ['loads', 'runs'], movesOut: chips.length > 0, pageHere: true });
+  }
+  return st;
+}
+
+/* ---------------------------------------------------------------- render */
+const $ = (id) => document.getElementById(id);
+function render(focusTitle) {
+  const st = stepState(), d = T.steps[S.s];
+  document.documentElement.dataset.theme = S.theme || '';
+  if (!S.theme) delete document.documentElement.dataset.theme;
+  // the picture: three views of one moment, joined by green links
+  const A = panelA(st);
+  let svg = `<title id="pic-title">${esc(st.alt)}</title><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" style="fill: var(--path)"/></marker></defs>`;
+  svg += A.g + panelB(st) + panelC(st);
+  const [sx, sy] = A.lap.screen, [bx, by] = A.lap.base;
+  svg += `<circle cx="${sx}" cy="${sy}" r="14" fill="none" stroke="var(--marker-strong)" stroke-width="2.5"/><path class="link" d="M${sx + 14} ${sy} L${sx + 14} ${sy} L416 ${Math.min(sy, 150)}"/><circle class="link-dot" cx="416" cy="${Math.min(sy, 150)}" r="4"/>`;
+  svg += `<path class="link" d="M${bx} ${by + 2} L${bx} 310"/><circle class="link-dot" cx="${bx}" cy="310" r="4"/>`;
+  svg += `<text class="link-t" x="410" y="${Math.min(sy, 150) - 8}" text-anchor="end">${esc(T.links.screen)}</text>` +
+         `<text class="link-t" x="${bx + 8}" y="305">${esc(T.links.inside)}</text>`;
+  $('pic').innerHTML = svg;
+
+  // the ribbon and the card
+  const sc = T.scenes.find((s) => s.steps.includes(S.s));
+  $('ribbon').innerHTML = T.scenes.map((s) => `<li class="${s.steps.length ? '' : 'off'}"${s === sc ? ' aria-current="step"' : ''}>${s.n} · ${esc(s.name)}${s.steps.length ? '' : ' (later)'}</li>`).join('');
+  const idx = sc.steps.indexOf(S.s) + 1;
+  $('count').textContent = `Scene ${sc.n} · ${S.s === '2.2' ? 'step 2 of 7 (memory)' : `step ${idx} of ${sc.steps.length}`}`;
+  $('title').textContent = d.title;
+  $('what').textContent = d.what;
+  $('example').textContent = d.example || '';
+  $('example').hidden = !d.example;
+  $('hook').hidden = !d.hook;
+  $('hook').innerHTML = d.hook ? `<b>${esc(d.hook[0])}</b>${esc(d.hook[1])}` : '';
+  $('words').innerHTML = d.words.map(([w, m]) => `<div><dt>${esc(w)}</dt><dd>${esc(m)}</dd></div>`).join('');
+
+  let controls = '', readout = '', warn = false;
+  if (d.more) controls = `<a class="btn" href="${d.more[1]}">${esc(d.more[0])} →</a>`;
+  if (S.s === '1.3') {
+    controls = `<button class="btn" type="button" id="c-os" aria-pressed="${!S.os}">${esc(S.os ? d.removeOs : d.restoreOs)}</button>`;
+    readout = S.os ? d.tryIt : d.osOff; warn = !S.os;
+  } else if (S.s === '2.2') {
+    controls = `<button class="btn" type="button" id="c-tab"${S.tabs >= MAX_TABS ? ' disabled' : ''}>${esc(d.openTab)}</button>` +
+               `<button class="btn" type="button" id="c-close"${S.tabs > 3 ? '' : ' disabled'}>${esc(d.closeTabs)}</button>` +
+               `<button class="btn" type="button" id="c-sheet">${esc(d.useSheet)}</button>`;
+    if (S.last === 'close') readout = d.say.closed;
+    else if (S.last === 'sheet') readout = S.backFrom ? d.say.back(listText(S.justMoved)) : d.say.ready;
+    else if (movedIds().length) { readout = d.say.moved(listText(movedIds())); warn = true; }
+    else readout = ramUsed() >= CAP ? d.say.full : d.say.room;
+  }
+  $('controls').innerHTML = controls;
+  $('readout').textContent = readout;
+  $('readout').dataset.warn = warn ? '1' : '0';
+  $('dots').innerHTML = ORDER.map((k) => `<button type="button" data-go="${k}"${k === S.s ? ' aria-current="step"' : ''} aria-label="Step ${k}">${k}</button>`).join('');
+  $('back').disabled = ORDER.indexOf(S.s) === 0;
+  $('next').disabled = ORDER.indexOf(S.s) === ORDER.length - 1;
+  const darkNow = S.theme ? S.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.querySelectorAll('[data-theme-set]').forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.themeSet === 'dark') === darkNow)));
+  // keep the address in step with the state
+  const p = new URLSearchParams();
+  p.set('s', S.s);
+  if (S.s === '1.3' && !S.os) p.set('os', 'off');
+  if (S.s === '2.2' && S.tabs > 3) p.set('tabs', String(S.tabs));
+  if (S.theme) p.set('theme', S.theme);
+  if (q.has('check')) p.set('check', '1');
+  history.replaceState(null, '', '?' + p.toString());
+  if (focusTitle) $('title').focus();
+  if (q.has('check')) setTimeout(() => {
+    const de = document.documentElement;
+    const c = document.querySelector('.card');
+    const m = { page: [de.scrollWidth, de.scrollHeight, innerWidth, innerHeight], card: [c.scrollHeight, c.clientHeight] };
+    m.ok = m.page[0] <= m.page[2] && m.page[1] <= m.page[3] && m.card[0] <= m.card[1];
+    document.title = 'CHECK ' + JSON.stringify(m);
+    let o = document.getElementById('check'); if (!o) { o = document.createElement('div'); o.id = 'check'; document.body.append(o); }
+    o.textContent = (m.ok ? 'FITS ' : 'OVERFLOW ') + JSON.stringify(m);
+  }, 600);
+}
+
+/* ---------------------------------------------------------------- input: mouse, keyboard */
+function go(k) {
+  if (!ORDER.includes(k) || k === S.s) return;
+  S.s = k; S.os = true; S.last = ''; S.justMoved = [];
+  if (k !== '2.2') { S.tabs = 3; S.moved = {}; S.sheetUsed = false; }
+  render(true);
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = T.steps['2.2'];
+  if (b.dataset.go) go(b.dataset.go);
+  else if (b.id === 'back') go(ORDER[ORDER.indexOf(S.s) - 1]);
+  else if (b.id === 'next') go(ORDER[ORDER.indexOf(S.s) + 1]);
+  else if (b.dataset.themeSet) { S.theme = b.dataset.themeSet; render(); }
+  else if (b.id === 'c-os') { S.os = !S.os; render(); $('c-os').focus(); }
+  else if (b.id === 'c-tab') { S.tabs++; S.last = 'open'; S.justMoved = rebalance(); render(); ($('c-tab').disabled ? $('c-close') : $('c-tab')).focus(); }
+  else if (b.id === 'c-close') {
+    S.tabs = 3; for (const id of Object.keys(S.moved)) if (id[0] === 't' && +id.slice(1) > 3) delete S.moved[id];
+    S.last = 'close'; S.justMoved = []; render(); $('c-sheet').focus();
+  } else if (b.id === 'c-sheet') {
+    S.backFrom = (S.moved.sheet || 0) > 0;
+    S.moved.sheet = 0; S.sheetUsed = true; S.last = 'sheet';
+    S.justMoved = rebalance(); render(); $('c-sheet').focus();
+  }
+});
+document.addEventListener('keydown', (e) => {
+  if (e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'ArrowRight') go(ORDER[ORDER.indexOf(S.s) + 1]);
+  if (e.key === 'ArrowLeft') go(ORDER[ORDER.indexOf(S.s) - 1]);
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => render());
+addEventListener('resize', () => { if (q.has('check')) render(); });
+document.fonts?.ready.then(() => render());
+render();
+for (const id of (q.get('do') || '').split(',').filter(Boolean)) document.getElementById(id)?.click();
+</script>
+</body>
+</html>

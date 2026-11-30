@@ -6,6 +6,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { buildKitLevel, MM_PER_UNIT, type KitLevel } from 'pc-anatomy';
 import type { Device } from '../content/types.ts';
 import './iphone.ts';
+import { buildLaserPrinter, buildPrinter, buildPrinthead, buildTonerCartridge } from './printer.ts';
 
 // ---------------- materials: realistic, the same in both themes, lit by the studio (SPEC decision 16): metal reflects
 // the room the way PC Anatomy's materials do. INK is the journey board's outline (its diagram look), not the devices'.
@@ -82,15 +83,35 @@ function anchors(parts: THREE.Object3D[]) {
 }
 
 /** A level built by PC Anatomy's builders (src/vendor/pc-anatomy, SPEC decision 15), as one of our models: each piece
- *  it adds becomes a part with its place (`home`) and the way it leaves (`lift`). */
-export function kitModel(level: KitLevel, lifts: Record<string, [number, number, number]> = {}): Model {
+ *  it adds becomes a part with its place (`home`) and the way it leaves (`lift`). Optional `remap` folds PC Anatomy's
+ *  fine-grained concept ids into our <= 13 part ids per level, putting the largest piece of each id first so its label
+ *  always points at the main body. */
+export function kitModel(
+  level: KitLevel,
+  lifts: Record<string, [number, number, number]> = {},
+  remap?: Record<string, string>,
+  unitScale = MM_PER_UNIT,
+): Model {
   const k = buildKitLevel(level);
-  for (const p of k.pieces) { const l = lifts[p.id]; if (l) p.lift.set(l[0] / MM_PER_UNIT, l[1] / MM_PER_UNIT, l[2] / MM_PER_UNIT); }
+  for (const p of k.pieces) {
+    const id = remap ? (remap[p.id] ?? p.id) : p.id;
+    p.id = id;
+    const l = lifts[id];
+    if (l) p.lift.set(l[0] / unitScale, l[1] / unitScale, l[2] / unitScale);
+  }
   k.object.updateMatrixWorld(true);
   const parts = k.pieces.map((p) => {
     Object.assign(p.object.userData, { id: p.id, home: p.home, lift: p.lift });
     return p.object;
   });
+  // Sort so for each part id the piece with the biggest bounding box comes first (for Stage's leader-line anchor).
+  const vol = new Map<THREE.Object3D, number>();
+  const s = new THREE.Vector3();
+  for (const p of parts) {
+    new THREE.Box3().setFromObject(p).getSize(s);
+    vol.set(p, Math.max(s.x * s.y, s.x * s.z, s.y * s.z));
+  }
+  parts.sort((a, b) => (a.userData.id === b.userData.id ? (vol.get(b) ?? 0) - (vol.get(a) ?? 0) : 0));
   anchors(parts);
   return { object: k.object, parts };
 }
@@ -208,29 +229,7 @@ function laptop(): Model {
   return b.done();
 }
 
-// ---------------- desktop PC: ATX board 305 × 244 mm (Wikipedia "ATX"); slot and part positions approximate
-function pc(): Model {
-  const b = new Builder();
-  const kids: THREE.Object3D[] = [box(305, 1.6, 244, M.board, 0, -0.8, 0), box(56, 4, 50, M.slotGrey, -40, 2, -42)];
-  for (const [x, z, w, d] of [[-40, -84, 70, 14], [-90, -42, 14, 60]] as const) kids.push(box(w, 18, d, M.heat, x, 9, z));
-  for (let i = 0; i < 4; i++) kids.push(box(7, 7.5, 140, i % 2 ? M.slotGrey : M.slot, 40 + i * 9.5, 3.75, -30));
-  kids.push(box(89, 11, 7.5, M.slot, -40, 5.5, 40), box(89, 11, 7.5, M.slot, -40, 5.5, 85), box(42, 10, 42, M.heat, 70, 5, 75), box(15, 13, 52, M.white, 140, 6.5, -20), box(8, 4, 22, M.slot, -40, 2, 0));
-  for (let i = 0; i < 6; i++) kids.push(cyl(3.2, 9, M.cap, -2 + i * 8, 4.5, -82));
-  b.part('pc-board', kids, [0, 0, 0], [0, 0, 0]);
-  b.part('pc-cpu', [buildCPU()], [-40, 4, -42], [0, 70, 0]);
-  for (const [i, x] of [[0, 40], [1, 59]] as const) { const r = buildRAM('dimm'); r.rotation.y = Math.PI / 2; b.part('pc-ram', [r], [x, 7.5, -30], [0, 60 + i * 6, 0]); }
-  const ssd = new THREE.Group(); ssd.add(box(80, 0.8, 22, M.pcb, 0, 0.4, 0)); ssd.add(box(30, 1.2, 14, M.chip, -10, 1.4, 0)); ssd.add(box(12, 1.2, 12, M.chip, 22, 1.4, 0)); ssd.add(box(14, 0.2, 9, M.label, 8, 1.9, 0, false));
-  b.part('pc-ssd', [ssd], [4, 3, 0], [0, 46, 0]);
-  const gpu = new THREE.Group(); gpu.add(box(240, 110, 2, M.pcb, 0, 55, -6)); gpu.add(box(240, 104, 32, M.gpu, 0, 56, 12));
-  gpu.add(cyl(36, 1.5, M.fan, -55, 56, 28.8).rotateX(Math.PI / 2)); gpu.add(cyl(36, 1.5, M.fan, 40, 56, 28.8).rotateX(Math.PI / 2));
-  b.part('pc-gpu', [gpu], [-30, 11, 40], [-110, 250, -40]);   // up, left and back, so the CPU behind it stays in view
-  b.part('pc-clock', [cyl(10, 3.2, M.cap)], [10, 1.6, 60], [0, 40, 0]);
-  const io = new THREE.Group(); io.add(box(20, 40, 120, M.alu, 0, 20, 0)); for (let i = 0; i < 4; i++) io.add(box(6, 6, 14, M.slot, -10.5, 8 + i * 8, -40));
-  b.part('pc-ports', [io], [-142, 0, -40], [-50, 30, 0]);
-  const lan = new THREE.Group(); lan.add(box(20, 16, 17, M.alu, 0, 8, 0)); lan.add(box(4, 11, 13, M.slot, -9, 8, 0));
-  b.part('pc-lan', [lan], [-142, 0, 40], [-50, 30, 0]);
-  return b.done();
-}
+// Desktop PC now uses PC Anatomy's full ATX mid-tower and its depth-2 assemblies (via kitModel below).
 
 // ---------------- Wi-Fi router: a typical home router, not one product (all sizes approximate)
 function router(): Model {
@@ -254,9 +253,108 @@ function router(): Model {
 const TOP_HALF: [number, number, number] = [0, 110, -330];
 const LEGION_LIFTS: Record<string, [number, number, number]> = { 'legion-deck': TOP_HALF, 'legion-trackpad': TOP_HALF, legiondisplay: TOP_HALF, 'legion-hinges': TOP_HALF };
 
+/** Desktop PC concept mappings from PC Anatomy's raw concept ids to Gadget Anatomy's <= 13 parts per level. */
+const PC_REMAP: Record<string, Record<string, string>> = {
+  pc: {
+    sidepanel: 'pc-panels', frontpanel: 'pc-panels', toppanel: 'pc-panels', dustfilter: 'pc-panels',
+    casefan: 'pc-fans', graphicscard: 'pc-gpu', cpucooler: 'pc-cooler',
+    ram: 'pc-ram', nvme: 'pc-ssd', processor: 'pc-cpu',
+    psucable: 'pc-cables', ssd: 'pc-sata', psushroud: 'pc-shroud', drivecage: 'pc-shroud',
+    psu: 'pc-psu', motherboard: 'pc-board', ioshield: 'pc-board',
+    chassis: 'pc-chassis', boardstandoff: 'pc-chassis', frontio: 'pc-chassis',
+  },
+  motherboard: {
+    moboboard: 'pcboard-pcb', socket: 'pcboard-socket', cpu: 'pcboard-socket',
+    dimmslot: 'pcboard-ram', ram: 'pcboard-ram',
+    vrmheatsink: 'pcboard-vrm', cpuvrm: 'pcboard-vrm', chipset: 'pcboard-chipset',
+    pcie16: 'pcboard-pcie', pcie1: 'pcboard-pcie',
+    m2slot: 'pcboard-m2', nvme: 'pcboard-m2', m2heatsink: 'pcboard-m2',
+    reario: 'pc-ports', lan: 'pc-lan', cmos: 'pc-clock',
+    audiocodec: 'pcboard-audio', uefi: 'pcboard-bios', superio: 'pcboard-bios',
+    atx24: 'pcboard-headers', eps8: 'pcboard-headers', sataport: 'pcboard-headers',
+    frontheader: 'pcboard-headers', mobofanheader: 'pcboard-headers',
+  },
+  card: {
+    fan: 'pcgpu-fans', fanmotor: 'pcgpu-fans', fanheader: 'pcgpu-fans', fancable: 'pcgpu-fans',
+    shroud: 'pcgpu-shroud', fastener: 'pcgpu-shroud', heatsink: 'pcgpu-fins',
+    vapor: 'pcgpu-pipes', heatpipe: 'pcgpu-pipes', tim: 'pcgpu-pads', thermalpad: 'pcgpu-pads',
+    silicon: 'pcgpu-die', package: 'pcgpu-die', bga: 'pcgpu-die', gddr7: 'pcgpu-vram',
+    vrm: 'pcgpu-vrm', powerstage: 'pcgpu-vrm', capacitor: 'pcgpu-vrm', shunt: 'pcgpu-vrm',
+    fuse: 'pcgpu-vrm', pwm: 'pcgpu-vrm', monitor: 'pcgpu-vrm', temperature: 'pcgpu-vrm',
+    auxreg: 'pcgpu-vrm', esd: 'pcgpu-vrm', crystal: 'pcgpu-vrm', bios: 'pcgpu-vrm',
+    resistor: 'pcgpu-vrm', mlcc: 'pcgpu-vrm', testpoint: 'pcgpu-vrm',
+    pcie: 'pcgpu-io', power: 'pcgpu-io', bracket: 'pcgpu-io', hdmi: 'pcgpu-io', displayport: 'pcgpu-io',
+    pcb: 'pcgpu-pcb', backplate: 'pcgpu-backplate', retention: 'pcgpu-backplate', standoff: 'pcgpu-backplate',
+  },
+  cooler: {
+    coolerfan: 'pccooler-fan', coolerclip: 'pccooler-clips', coolercap: 'pccooler-cap',
+    coolerfins: 'pccooler-fins', coolerpipes: 'pccooler-pipes', coolerbase: 'pccooler-base',
+    coolerpaste: 'pccooler-paste', coolermount: 'pccooler-mount',
+  },
+  psu1000: {
+    p1000psucase: 'pcpsu-case', p1000psugrille: 'pcpsu-case', p1000psuintake: 'pcpsu-fan',
+    p1000psuinlet: 'pcpsu-inlet', p1000psufilter: 'pcpsu-inlet',
+    p1000psubridge: 'pcpsu-primary', p1000psupfc: 'pcpsu-primary', p1000psubulk: 'pcpsu-primary',
+    p1000psuswitch: 'pcpsu-switches', p1000psusinks: 'pcpsu-switches',
+    p1000psutransformer: 'pcpsu-xfmr',
+    p1000psusecondary: 'pcpsu-secondary', p1000psudcdc: 'pcpsu-secondary', p1000psuoutput: 'pcpsu-secondary',
+    p1000psusupervisor: 'pcpsu-board', p1000psuboard: 'pcpsu-board',
+    p1000psumodular: 'pcpsu-modular',
+  },
+  dimm: {
+    dimmspreader: 'pcram-spreader', dimmspreaderback: 'pcram-spreader', dimmpad: 'pcram-pads',
+    dramchip: 'pcram-chips', dimmpmic: 'pcram-pmic', dimminductor: 'pcram-pmic',
+    dimmspd: 'pcram-spd', dimmcontacts: 'pcram-contacts', dimmboard: 'pcram-board', dimmdecap: 'pcram-board',
+  },
+  nvme: {
+    nvmefastener: 'pcnvme-screw', nvmecontroller: 'pcnvme-ctrl', nvmedram: 'pcnvme-cache',
+    nvmenand: 'pcnvme-nand', nvmecontacts: 'pcnvme-contacts', nvmeboard: 'pcnvme-board',
+  },
+  ssd: {
+    ssdcover: 'pcsata-cover', ssdcontroller: 'pcsata-ctrl', ssddram: 'pcsata-cache',
+    ssdnand: 'pcsata-nand', ssddata: 'pcsata-ports', ssdpower: 'pcsata-ports',
+    ssdboard: 'pcsata-board', ssdcase: 'pcsata-case',
+  },
+  fan: {
+    fanimpeller: 'pcfan-blades', fanmagnet: 'pcfan-magnet', fanstator: 'pcfan-stator',
+    fanbearing: 'pcfan-bearing', fanboard: 'pcfan-board', fanlead: 'pcfan-cable',
+    fanframe: 'pcfan-frame', fanpads: 'pcfan-frame',
+  },
+};
+
+/** Tuned take-apart lifts for the Desktop PC tower (in PC Anatomy's 35 mm/unit scale, expressed in mm).
+ *  Outer glass/mesh panels clear away so the CPU, cooler, RAM, GPU, PSU and motherboard all stay unobstructed. */
+const PC_TOWER_LIFTS: Record<string, [number, number, number]> = {
+  'pc-panels': [-120, 220, -240],
+  'pc-cables': [95, -35, 165],
+  'pc-gpu': [10, -60, 210],
+  'pc-cooler': [-20, 95, 175],
+  'pc-ram': [95, 85, 145],
+  'pc-ssd': [40, -10, 130],
+  'pc-cpu': [-45, 70, 95],
+  'pc-sata': [135, -95, 125],
+  'pc-shroud': [-40, -105, 115],
+  'pc-psu': [-185, -110, 55],
+  'pc-board': [0, 0, -45],
+  'pc-chassis': [0, 0, -160],
+};
+
+/** Tuned lifts for the Power Supply assembly: lift the steel housing up and back so internal stages sit open. */
+const PC_PSU_LIFTS: Record<string, [number, number, number]> = {
+  'pcpsu-case': [-70, 155, -120],
+  'pcpsu-fan': [0, 105, 55],
+};
+
 /** A device's model, or one of its assemblies on its own (`level`, depth 2). */
 export function buildDevice(id: Device['id'], level: string | null = null): Model {
   if (id === 'legion') return kitModel((level ?? 'legion') as KitLevel, LEGION_LIFTS);
   if (id === 'iphone') return kitModel((level ?? 'iphone') as KitLevel);
-  return id === 'galaxy' ? phone(id) : id === 'laptop' ? laptop() : id === 'pc' ? pc() : router();
+  if (id === 'pc') {
+    const lv = (level ?? 'pc') as KitLevel;
+    const lifts = lv === 'pc' ? PC_TOWER_LIFTS : lv === 'psu1000' ? PC_PSU_LIFTS : {};
+    return kitModel(lv, lifts, PC_REMAP[lv], lv === 'pc' ? 35 : MM_PER_UNIT);
+  }
+  if (id === 'printer') return level === 'pr-head' ? buildPrinthead() : buildPrinter();
+  if (id === 'laser') return level === 'ls-toner' ? buildTonerCartridge() : buildLaserPrinter();
+  return id === 'galaxy' ? phone(id) : id === 'laptop' ? laptop() : router();
 }

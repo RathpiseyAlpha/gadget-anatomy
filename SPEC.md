@@ -487,7 +487,7 @@ Asked for by the instructor: revise all 3D lab scenarios to realistic, living 1:
 `school-chair.glb`, remove the story film (`ict-story-ep1.html`), and reorganise every page with clear categories,
 predictable routes, and explicit back navigation. Plan: `design/realistic-3d-labs-and-nav-plan.md`.
 
-- **Decision 23: all seven 3D labs run in realistic 1:1 cm rooms with living hardware and zero analogies.**
+- **Decision 23: all six 3D labs run in realistic 1:1 cm rooms with living hardware and zero analogies.**
   - Shared `LabRoomBase` (`src/three/lab-room.ts`, `1 unit = 1 cm`): tiled or wood floors, dynamic cutaway walls
     (`updateWalls()`), Poly Haven CC0 `office-desk.glb` (200 × 79 × 95 cm) and `school-chair.glb` (57 × 101 × 68 cm),
     real cables, and smooth camera focus presets (`Overview` / `Close-up`) so small real-size objects (M.2 SSD, SD card,
@@ -496,16 +496,17 @@ predictable routes, and explicit back navigation. Plan: `design/realistic-3d-lab
     keys, feeding printer paper, sweeping scanner carriage, desk power-strip rocker switch (replacing the lever),
     wall-mounted fibre ONT SC plug with LOS LED (replacing the knife-switch), seeking/parking HDD arm, sliding optical
     tray, dipping smart card, and sliding RAID/datacentre bays.
-  - **Relationship to Decision 21 (`#/lab/sw-apps`):** Decision 21 still governs software screens, dialogs and licences
-    (2D Scenes 3–7 in `#/learn/software` remain the long-term target). Until Scenes 5–7 are built in 2D, `#/lab/sw-apps`
-    is upgraded as an interim realistic 3D office-desk lab (no bare-floor devices, no museum pedestals, VLC corrected to
-    Open Source).
-  - **One-screen fit (Decision 10) & zero analogies:** Every 3D lab and cloud lab page (`#/cloud/services`,
+  - **Relationship to Decision 21 (`#/learn/software-types/<step>`):** Decision 21 governs all software screens,
+    dialogs, licences and application-type scenarios. Part 2 (**Scenes 5–7**: Desktop vs Mobile OS & 4 app formats with
+    live Wi-Fi toggle, all 5 software licences with trial-expiry & source-code toggles, and the 10-kind interactive
+    application checklist) is now built in 2D at `#/learn/software-types/<step>`, replacing `#/lab/sw-apps` (kept as a
+    redirect) and retiring `src/three/software-boards.ts`.
+  - **One-screen fit (Decision 10) & zero analogies:** Every 3D lab, cloud lab, and 2D learn page (`#/cloud/services`,
     `#/cloud/deployment`, `#/lab/io-station`, `#/lab/io-display`, `#/lab/storage-drives`, `#/lab/storage-enterprise`,
-    `#/lab/sw-apps`) must fit `1280 × 720`, `1366 × 768` and `1920 × 1080` with zero page scroll and zero `.side`
-    scroll, enforced by `tools/check.py`. Remaining analogies in `src/content/cloud.ts` (cow, kitchen, meal kit, milk)
-    and `src/ui/labs.ts` (desk vs. filing cabinet) are replaced with plain real-world descriptions, guarded by
-    `src/content/content.test.ts`.
+    `#/learn/software/<step>`, `#/learn/software-types/<step>`, `#/learn/install/<step>`) must fit `1280 × 720`,
+    `1366 × 768` and `1920 × 1080` with zero page scroll and zero `.side` / `.lr-card` scroll, enforced by
+    `tools/check.py`. Remaining analogies in `src/content/cloud.ts` (cow, kitchen, meal kit, milk) and `src/ui/labs.ts`
+    (desk vs. filing cabinet) are replaced with plain real-world descriptions, guarded by `src/content/content.test.ts`.
 - **Decision 24: unified breadcrumbs, explicit verb-led Back buttons, and decluttered top bars — keeping canonical routes.**
   - **Keep existing concise canonical routes** (Decisions 9, 11, 14.5, 21, 22): `#/`, `#/t/<topic>`, `#/d/<device>[/<part>]`,
     `#/compare`, `#/x/<part>`, `#/show/<device>`, `#/j/<journey>/<step>`, `#/n/<scene>`, `#/cloud/<lab>`, `#/lab/<lab>`,

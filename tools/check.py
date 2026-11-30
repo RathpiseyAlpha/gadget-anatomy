@@ -67,10 +67,10 @@ p = page()
 try:
     p.goto(URL, wait=1.5)
     # Thumbnails are drawn one a frame after the page shows; the reused laptop takes longest. Wait for all of them.
-    wait(p, "return [...document.querySelectorAll('.device img')].filter(i => i.src.startsWith('data:image/png') && i.naturalWidth > 100).length === 6", 8)
+    wait(p, "return [...document.querySelectorAll('.device img')].filter(i => i.src.startsWith('data:image/png') && i.naturalWidth > 100).length === 8", 20)
     s = p.js("""return {cards: document.querySelectorAll('.device').length, thumbs: [...document.querySelectorAll('.device img')].filter(i => i.src.startsWith('data:image/png') && i.naturalWidth > 100).length,
       compare: !!document.querySelector('a[href="#/compare"]'), foot: document.querySelector('.foot')?.textContent || ''};""")
-    check("the shelf shows six devices, each pictured from its 3D model", s["cards"] == 6 and s["thumbs"] == 6, json.dumps(s)[:120])
+    check("the shelf shows eight devices, each pictured from its 3D model", s["cards"] == 8 and s["thumbs"] == 8, json.dumps(s)[:120])
     check("the shelf links to the comparison and to the credits, and says it is not affiliated", s["compare"] and "Not affiliated with Apple, Samsung, Lenovo or iFixit" in s["foot"] and "licences" in s["foot"])
 
     p.js("document.querySelector('.device').click();")
@@ -193,15 +193,18 @@ try:
 
     # M7b: network scenes (SPEC 14.1). The Networks tab on the home page, a scene's layers one at a time, the address in the URL.
     p.goto(URL, wait=2.0)
-    p.js("document.getElementById('tab-n').click();")
-    tn = p.js("return {cards: document.querySelectorAll('#panel-n .jcard').length, netsShown: !document.getElementById('panel-n').hidden, jrnHidden: document.getElementById('panel-j').hidden, sel: document.querySelector('.tab[aria-selected=true]').textContent}")
-    check("the Networks tab on the home page shows the five network scenes and hides the journeys", tn["cards"] == 5 and tn["netsShown"] and tn["jrnHidden"] and tn["sel"] == "Networks", json.dumps(tn))
-    p.js("document.getElementById('tab-n').focus();")
+    p.js("document.getElementById('tab-networks').click();")
+    TOP = "return {maps: document.querySelectorAll('#panel-networks .jcard[data-kind=scene]').length, shown: [...document.querySelectorAll('.topic-panel')].filter(x => !x.hidden).map(x => x.id), sel: document.querySelector('.topic-tabs .tab[aria-selected=true]').firstElementChild.nextSibling.textContent, hash: location.hash}"
+    tn = p.js(TOP)
+    check("the Networks topic on the home page shows the five network maps, only its own cards, and its address", tn["maps"] == 5 and tn["shown"] == ["panel-networks"] and tn["sel"] == "Networks" and tn["hash"] == "#/t/networks", json.dumps(tn))
+    p.js("document.getElementById('tab-networks').focus();")
     key(p, "ArrowLeft", vk=37)
-    tj = p.js("return {sel: document.querySelector('.tab[aria-selected=true]').textContent, jrn: !document.getElementById('panel-j').hidden, nets: document.getElementById('panel-n').hidden}")
-    check("the left arrow on a tab moves to the other tab and back to the journeys", tj["sel"] == "Journeys" and tj["jrn"] and tj["nets"], json.dumps(tj))
-    p.js("document.getElementById('tab-n').click();")
-    p.js("[...document.querySelectorAll('#panel-n .jcard')].find(a => a.textContent.includes('A home network')).click();")
+    tj = p.js(TOP)
+    check("the left arrow on a topic moves to the one before (Software)", tj["sel"] == "Software" and tj["shown"] == ["panel-software"] and tj["hash"] == "#/t/software", json.dumps(tj))
+    every = p.js("return [...document.querySelectorAll('.topic-panel')].map(x => x.querySelectorAll('.jcard').length)")
+    check("every topic has between two and eight cards, so its cards fit two rows", all(2 <= n <= 8 for n in every) and len(every) == 6, json.dumps(every))
+    p.js("document.getElementById('tab-networks').click();")
+    p.js("[...document.querySelectorAll('#panel-networks .jcard')].find(a => a.textContent.includes('A home network')).click();")
     wait(p, "return !!document.getElementById('count') && !!document.querySelector('.board canvas')")
     wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
     time.sleep(0.8)
@@ -244,7 +247,7 @@ try:
     p.goto(URL + "#/n/home?l=cables,radio", wait=2.0)
     wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
     time.sleep(0.8)
-    VW = "return {view: document.getElementById('board').dataset.boardView, turns: document.getElementById('board').dataset.boardTurns, flat: document.querySelector('[data-view=flat]').getAttribute('aria-pressed'), buttons: document.querySelectorAll('.board-tools button').length, sum: [...document.querySelectorAll('.board .lbl')].filter(l => l.style.display !== 'none').reduce((a, l) => a + Math.round(l.getBoundingClientRect().left + 3 * l.getBoundingClientRect().top), 0)}"
+    VW = "return {view: document.getElementById('board').dataset.boardView, turns: document.getElementById('board').dataset.boardTurns, flat: document.querySelector('[data-view=flat]').getAttribute('aria-pressed'), buttons: document.querySelectorAll('.board-tools button:is([data-view],[data-rotate])').length, sum: [...document.querySelectorAll('.board .lbl')].filter(l => l.style.display !== 'none').reduce((a, l) => a + Math.round(l.getBoundingClientRect().left + 3 * l.getBoundingClientRect().top), 0)}"
     v0 = p.js(VW)
     p.js("document.querySelector('[data-view=flat]').click();")
     time.sleep(0.4)
@@ -262,7 +265,7 @@ try:
     wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
     time.sleep(0.6)
     p.js("document.querySelector('[data-rotate]').click();")
-    check("a journey board has the same view controls", p.js("return document.getElementById('board').dataset.boardTurns") == "1" and p.js("return document.querySelectorAll('.board-tools button').length") == 3)
+    check("a journey board has the same view controls", p.js("return document.getElementById('board').dataset.boardTurns") == "1" and p.js("return document.querySelectorAll('.board-tools button:is([data-view],[data-rotate])').length") == 3)
 
     p.goto(URL + "#/d/legion/legioncooling", wait=3.0)
     lg = p.js("return {canvas: !!document.querySelector('.stage canvas'), list: document.querySelectorAll('.plist [data-part]').length, card: document.querySelector('.part-card h2')?.textContent, src: [...document.querySelectorAll('.part-card .meta a')].map(a => a.getAttribute('aria-label') || a.textContent), brand: /LEGION|PC ANATOMY/.test(document.body.innerText)}")
@@ -316,6 +319,203 @@ try:
 finally:
     p.close()
 
+# ---------------------------------------------------------------- 1b. Learn pages (SPEC decision 21), old addresses, the topics menu
+p = page()
+try:
+    p.goto(URL + "#/t/software", wait=2.0)
+    p.js("[...document.querySelectorAll('#panel-software .jcard')].find(a => a.textContent.includes('How software runs a computer')).click();")
+    wait(p, "return !!document.querySelector('.lr-card #title')")
+    L1 = "return {hash: location.hash, title: document.getElementById('title').textContent, count: document.getElementById('count').textContent, alt: document.getElementById('pic-title').textContent, readout: document.getElementById('readout').textContent, ribbon: document.querySelector('.lr-ribbon [aria-current]')?.textContent}"
+    a = p.js(L1)
+    check("How software runs a computer opens from the Software topic at step 1.1: no operating system, firmware on screen", a["hash"] == "#/learn/software/1.1" and a["title"] == "A laptop with no operating system" and "no bootable device" in a["alt"] and a["ribbon"].startswith("1"), json.dumps(a)[:200])
+    key(p, "ArrowRight", vk=39); key(p, "ArrowRight", vk=39)
+    time.sleep(0.3)
+    b = p.js(L1)
+    check("the right arrow moves through the steps and the address follows", b["hash"] == "#/learn/software/1.3" and b["title"] == "System software and application software", json.dumps(b)[:200])
+    p.js("document.getElementById('c-os').click();")
+    c = p.js("return {readout: document.getElementById('readout').textContent, alt: document.getElementById('pic-title').textContent, pressed: document.getElementById('c-os').getAttribute('aria-pressed'), focus: document.activeElement.id}")
+    check("Remove the OS shows the firmware message again and says why the apps cannot start", c["readout"].startswith("No OS: the firmware finds nothing to start") and "operating system is removed" in c["alt"] and c["pressed"] == "true" and c["focus"] == "c-os", json.dumps(c)[:240])
+    p.js("document.querySelector('.lr-dots [data-go=\"2.2\"]').click();")
+    p.js("document.getElementById('c-tab').click();")
+    d = p.js("return {readout: document.getElementById('readout').textContent, chips: [...document.querySelectorAll('.s-chip')].length, pct: document.getElementById('ram-pct').textContent}")
+    check("2.2: one more tab fills RAM; the OS moves part of the spreadsheet to the page file and says so; RAM in use reads 100 % full", d["chips"] == 1 and "page file" in d["readout"] and "the spreadsheet" in d["readout"] and d["pct"].startswith("100%") and "full" in d["pct"], json.dumps(d))
+    p.js("document.getElementById('c-sheet').click();")
+    e = p.js("return document.getElementById('readout').textContent")
+    check("Use spreadsheet reads it back from the SSD and moves part of the slides out", e.startswith("The OS read the spreadsheet back") and "the slides" in e, e)
+
+    p.goto(URL + "#/learn/install/1", wait=2.0)
+    wait(p, "return !!document.querySelector('.lr-card #title')")
+    titles = []
+    for _ in range(11):
+        titles.append(p.js("return document.getElementById('title').textContent"))
+        p.js("document.getElementById('next').click();")
+    titles.append(p.js("return document.getElementById('title').textContent"))
+    end = p.js("return {hash: location.hash, next: document.getElementById('next').disabled, back: document.getElementById('back').disabled}")
+    check("Install an operating system: Next walks all twelve steps, from the download to the desktop, then stops", len(set(titles)) == 12 and titles[0] == "Download the disk image" and titles[-1] == "Done: the Windows desktop" and end["hash"] == "#/learn/install/12" and end["next"], json.dumps(titles[:3] + titles[-2:]))
+    p.js("document.querySelector('.lr-ribbon [data-go=\"1\"]').click();")
+    p.js("document.querySelector('.lr-dots [data-go=\"4\"]').click();")
+    p.js("document.getElementById('c-ok').click();")
+    w4 = p.js("return {readout: document.getElementById('readout').textContent, warn: document.getElementById('readout').dataset.warn, alt: [...document.querySelectorAll('#pic text')].some(t => t.textContent.includes('WILL BE DESTROYED'))}")
+    check("install step 4: Press OK shows Rufus's warning that everything on the stick will be erased", w4["alt"] and w4["warn"] == "1" and "will be erased" in w4["readout"], json.dumps(w4))
+
+    p.goto(URL + "#/lab/sw-os", wait=2.0)
+    check("the old 3D software board's address opens How software runs a computer", p.js("return document.querySelector('.lr-card #title')?.textContent") == "A laptop with no operating system")
+
+    # Part 2 of software 2D scenes (SPEC decision 21): Scenes 5-7 at #/learn/software-types/<step>
+    p.goto(URL + "#/lab/sw-apps", wait=2.0)
+    wait(p, "return !!document.querySelector('.lr-card #title')")
+    st51 = p.js(L1)
+    p.js("document.querySelector('[data-os=\"mobile\"]').click();")
+    st51_m = p.js("return document.getElementById('readout').textContent")
+    check("the old #/lab/sw-apps address opens 2D Scenes 5-7 at step 5.1 (Desktop OS and mobile OS)",
+          st51["title"] == "Desktop OS and mobile OS" and "HarmonyOS" in st51_m and "KaiOS" in st51_m, json.dumps([st51, st51_m[:100]]))
+    key(p, "ArrowRight", vk=39)
+    time.sleep(0.3)
+    p.js("document.getElementById('c-wifi').click();")
+    st52 = p.js("return {hash: location.hash, pressed: document.getElementById('c-wifi').getAttribute('aria-pressed'), readout: document.getElementById('readout').textContent, alt: document.getElementById('pic-title').textContent}")
+    check("5.2: Turn off Wi-Fi keeps desktop & mobile notes running while blocking web & mobile web apps",
+          st52["hash"] == "#/learn/software-types/5.2" and st52["pressed"] == "true" and "cannot reach their server" in st52["readout"] and "still work from local storage" in st52["alt"], json.dumps(st52)[:240])
+    key(p, "ArrowRight", vk=39)
+    time.sleep(0.3)
+    p.js("document.getElementById('c-trial').click();")
+    st61_t = p.js("return {btns: document.querySelectorAll('.lr-controls [data-lic]').length, readout: document.getElementById('readout').textContent, warn: document.getElementById('readout').dataset.warn}")
+    p.js("document.getElementById('c-trial').click(); document.querySelector('.lr-controls [data-lic=\"open-source\"]').click(); document.getElementById('c-code').click();")
+    st61_c = p.js("return {readout: document.getElementById('readout').textContent, svgText: document.getElementById('pic').textContent.includes('GNU GPL v3+')}")
+    check("6.1: all 5 licences show; Jump past the trial locks Shareware; Show source code reveals GPL code for Open source",
+          st61_t["btns"] == 5 and st61_t["warn"] == "1" and "Shareware" in st61_t["readout"] and st61_c["svgText"] and "Shotcut: GPL" in st61_c["readout"], json.dumps([st61_t, st61_c])[:240])
+    key(p, "ArrowRight", vk=39)
+    time.sleep(0.3)
+    p.js("document.querySelector('[data-pick=\"spreadsheet\"]').click();")
+    st71_bad = p.js("return {warn: document.getElementById('readout').dataset.warn, text: document.getElementById('readout').textContent}")
+    p.js("document.querySelector('[data-pick=\"word\"]').click();")
+    st71_ok = p.js("return {ok: document.getElementById('readout').dataset.ok, text: document.getElementById('readout').textContent, util: document.getElementById('c-round-util').textContent}")
+    key(p, "ArrowRight", vk=39)
+    time.sleep(0.3)
+    p.js("document.getElementById('c-round-util').click();")
+    st72 = p.js("return {hash: location.hash, matched: document.querySelectorAll('[data-pick][data-matched=\"1\"]').length}")
+    check("7.1 & 7.2: checklist explains wrong picks, ticks right picks with bespoke screens, and covers all 10 application kinds",
+          st71_bad["warn"] == "1" and "Not Spreadsheet" in st71_bad["text"] and st71_ok["ok"] == "1" and st71_ok["util"] == "Next task" and st72["hash"] == "#/learn/software-types/7.2" and st72["matched"] == 5, json.dumps([st71_bad, st71_ok, st72])[:260])
+    olds = {}
+    for old, topic in (("#/networks", "networks"), ("#/cloud-tab", "cloud"), ("#/undersea", "undersea"), ("#/journeys", "input-output"), ("#/t/storage", "storage")):
+        p.goto(URL + old, wait=1.5)
+        olds[old] = p.js("return [...document.querySelectorAll('.topic-panel')].filter(x => !x.hidden).map(x => x.id).join()") == f"panel-{topic}"
+    check("the home page's old addresses and #/t/<topic> open the right topic", all(olds.values()), json.dumps(olds))
+
+    p.goto(URL + "#/d/laptop", wait=2.0)
+    p.js("document.getElementById('topicsBtn').click();")
+    m1 = p.js("return {open: !document.getElementById('topicsList').hidden, exp: document.getElementById('topicsBtn').getAttribute('aria-expanded'), items: document.querySelectorAll('#topicsList a').length, focus: document.activeElement.closest('#topicsList') !== null}")
+    key(p, "Escape", vk=27)
+    m2 = p.js("return {open: !document.getElementById('topicsList').hidden, focus: document.activeElement.id}")
+    check("the Topics menu in the top bar opens with the six topics and the devices, and Escape closes it back to its button", m1["open"] and m1["exp"] == "true" and m1["items"] == 7 and m1["focus"] and not m2["open"] and m2["focus"] == "topicsBtn", json.dumps([m1, m2]))
+    p.js("document.getElementById('topicsBtn').click();")
+    p.js("[...document.querySelectorAll('#topicsList a')].find(a => a.textContent.includes('Software')).click();")
+    time.sleep(1.5)
+    check("a topic in the menu opens the home page at that topic", p.js("return location.hash") == "#/t/software" and p.js("return !document.getElementById('panel-software').hidden"), p.js("return location.hash"))
+    backs = {}
+    for frag, title, back in (
+        ("#/lab/storage-drives", "RAM, hard disks and SSDs", "Back to Memory and storage"),
+        ("#/cloud/deployment", "Your own, rented, or both", "Back to Cloud"),
+        ("#/j/tap-to-pay/1", "Tap to pay (NFC)", "Back to Networks"),
+        ("#/n/undersea", "Under the sea", "Back to Under the sea"),
+        ("#/learn/software/1.1", "How software runs a computer", "Back to Software"),
+        ("#/learn/install/1", "Install an operating system", "Back to Software"),
+        ("#/learn/software-types/5.1", "Apps, platforms and licences", "Back to Software"),
+        ("#/d/iphone", "iPhone", "Back to Devices"),
+        ("#/compare", "Two phones, same parts", "Back to Devices"),
+        ("#/x/pc-ram?from=d:pc:pc-ram", "RAM up close", "Back to the desktop PC"),
+        ("#/d/laptop/lap-cpu?from=j:open-a-website:1", "Laptop", "Back to Open a website"),
+        ("#/credits", "Photos, sizes and licences", "Back to Home"),
+    ):
+        p.goto(URL + frag, wait=1.8)
+        got = p.js("return [document.querySelector('.title')?.firstChild?.textContent, [...document.querySelectorAll('#barActions a')].map(a => a.textContent).find(t => t.startsWith('Back to')) || '']")
+        backs[frag] = got == [title, back] or got
+    check("every page is titled cleanly and shows an explicit verb-led Back link to its exact parent", all(v is True for v in backs.values()), json.dumps(backs))
+    check("no script errors on the learn pages and the menu", not p.js("return window.__errs"), json.dumps(p.js("return window.__errs")))
+finally:
+    p.close()
+
+# ---------------------------------------------------------------- 1c. Realistic 3D lab rooms (SPEC decision 23)
+p = page()
+try:
+    for frag in ("#/lab/io-station", "#/lab/io-display", "#/lab/storage-drives", "#/lab/storage-enterprise", "#/cloud/services", "#/cloud/deployment"):
+        p.goto(URL + frag, wait=1.6)
+        ok = wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 18)
+        info = p.js("const b = document.getElementById('board')?.dataset || {}; return {ready: b.boardReady, missing: b.boardMissing, models: b.boardModels || '', canvas: !!document.querySelector('#board canvas'), presets: document.querySelectorAll('.focus-presets button').length}")
+        has_furniture = "office-desk" in info["models"] and "school-chair" in info["models"]
+        check(f"3D lab {frag} loads at 1:1 cm scale with office-desk + school-chair and no missing models",
+              ok and info["missing"] == "" and has_furniture and info["canvas"], json.dumps(info))
+
+    p.goto(URL + "#/n/pan?l=radio,packets", wait=1.2)
+    wait(p, "return document.querySelector('#board')?.dataset.boardReady === 'true'", 15)
+    p.js("document.querySelector('.board-label-toggle').focus()")
+    key(p, " ", code="Space", vk=32)
+    check("object labels can be hidden with the keyboard while the map still shows its room name",
+          p.js("""
+            return document.querySelector('.board-label-toggle').getAttribute('aria-pressed') === 'false'
+              && [...document.querySelectorAll('#board .lbl')].every(el => getComputedStyle(el).display === 'none')
+              && document.querySelector('#board .place-tag').getBoundingClientRect().height > 0
+          """))
+
+    p.goto(URL + "#/lab/storage-drives", wait=1.2)
+    wait(p, "return document.querySelector('#board')?.dataset.boardReady === 'true'", 15)
+    check("label visibility carries over from network maps to labs, including leader lines",
+          p.js("return document.querySelector('.board-label-toggle').getAttribute('aria-pressed') === 'false' && getComputedStyle(document.querySelector('.lab-pins')).display === 'none'"))
+    p.js("document.querySelector('.board-label-toggle').click()")
+    check("showing object labels restores the lab callouts",
+          wait(p, "return document.querySelector('.board-label-toggle').getAttribute('aria-pressed') === 'true' && [...document.querySelectorAll('#board .lbl')].some(el => el.getBoundingClientRect().height > 0)"))
+
+    # Interactive smoke checks on revised 3D labs
+    p.goto(URL + "#/lab/storage-drives", wait=1.8)
+    wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
+    p.js("document.getElementById('btn-power').click();")
+    st_off = p.js("return [document.getElementById('btn-power').textContent, document.getElementById('st-alert').textContent]")
+    check("storage-drives: Switch power off updates button and shows volatile RAM power-loss alert",
+          "Switch power on" in st_off[0] and "POWER OFF" in st_off[1], json.dumps(st_off))
+
+    def inspect_object(value):
+        p.js(f"const s = document.querySelector('.inspect-select'); s.value = {json.dumps(value)}; s.dispatchEvent(new Event('change'));")
+        return wait(p, "return !!document.querySelector('.inspect-ruler:not([hidden])')?.textContent")
+
+    check("storage workbench: an M.2 close-up shows its physical dimensions and a scale bar",
+          inspect_object("m2") and "80 x 22 mm" in p.js("return document.querySelector('.inspect-readout').innerText"))
+    p.js("document.querySelector('.inspect-select + button').click()")
+    check("storage workbench: returning to the overview preserves the power cut",
+          p.js("return document.querySelector('.inspect-select').value === '' && document.querySelector('#btn-power').getAttribute('aria-pressed') === 'true'"))
+
+    p.goto(URL + "#/n/pan", wait=1.2)
+    wait(p, "return !!document.querySelector('#board')?.board", 15)
+    phone_point = p.js("""
+      const b = document.querySelector('#board').board;
+      const phone = b.nodeMeshes.get('phone');
+      const at = phone.position.clone();
+      at.y += 0.6;
+      at.project(b.camera);
+      const r = b.renderer.domElement.getBoundingClientRect();
+      return [r.x + (at.x + 1) * r.width / 2, r.y + (1 - at.y) * r.height / 2];
+    """)
+    click_at(p, *phone_point)
+    check("personal network: clicking the physical phone opens its close-up",
+          wait(p, "return document.querySelector('.inspect-select')?.value === 'phone'"))
+
+    p.goto(URL + "#/j/repair-a-cable/3", wait=1.2)
+    wait(p, "return document.querySelector('#board')?.dataset.boardReady === 'true'", 15)
+    check("cable repair: the cable sample gives its physical diameter",
+          inspect_object("fault") and "34 mm outer diameter" in p.js("return document.querySelector('.inspect-readout').innerText"))
+    p.js("document.querySelector('.inspect-select + button').click()")
+    check("cable repair: returning to the map preserves the active lesson step",
+          p.js("return location.hash === '#/j/repair-a-cable/3' && document.querySelector('.inspect-select').value === ''"))
+
+    p.goto(URL + "#/cloud/deployment", wait=1.8)
+    wait(p, "return document.getElementById('board')?.dataset.boardReady === 'true'", 15)
+    p.js("document.getElementById('btn-cut-net').click();")
+    cd_cut = p.js("return [document.getElementById('btn-cut-net').textContent, document.getElementById('d-alert').dataset.warn]")
+    check("cloud/deployment: Unplug fibre toggles fibre ONT fault state cleanly",
+          "Reconnect fibre" in cd_cut[0] and cd_cut[1] == "1", json.dumps(cd_cut))
+
+    check("no script errors across all six 3D labs", not p.js("return window.__errs"), json.dumps(p.js("return window.__errs")))
+finally:
+    p.close()
+
 # ---------------------------------------------------------------- 2. A browser without 3D
 p = page(gl=False)
 try:
@@ -344,13 +544,13 @@ finally:
 
 # ---------------------------------------------------------------- 3. One screen, no scrolling (laptop at 150% and up)
 FIT = """const o = {page: document.documentElement.scrollHeight > innerHeight + 1};
-  for (const s of ['.plist', '.side', '.cmp-main']) { const e = document.querySelector(s); if (e && e.scrollHeight > e.clientHeight + 1) o[s] = e.scrollHeight - e.clientHeight; }
+  for (const s of ['.plist', '.side', '.cmp-main', '.lr-card']) { const e = document.querySelector(s); if (e && e.scrollHeight > e.clientHeight + 1) o[s] = e.scrollHeight - e.clientHeight; }
   return Object.keys(o).length === 1 && !o.page ? null : o;"""
 for w, h in ((1280, 720), (1366, 768), (1920, 1080)):
     p = page(w, h)
     try:
         bad = []
-        for frag in ("", "#/j/open-a-website/5", "#/j/save-a-photo/7", "#/j/tap-to-pay/6", "#/j/borrow-a-book/4", "#/j/packet-trip/8", "#/n/home?l=cables,radio,addresses,packets", "#/n/campuses?l=cables,packets", "#/networks", "#/d/iphone/phone-board", "#/d/galaxy/phone-battery", "#/d/laptop/lap-fan", "#/d/pc/pc-ram", "#/d/router/rt-board", "#/d/legion/legionboard", "#/d/legion/legioncpu?in=legionboard", "#/d/legion/legiondisplay-panel?in=legiondisplay", "#/d/legion/legionstorage-nand?in=legionstorage", "#/d/iphone/iphonechip-motion?in=iphone-inside", "#/d/iphone/iphonechip-a15?in=iphone-outside", "#/d/iphone/iphonecam-cameras?in=phone-camera", "#/d/laptop/lap-ssd?photo", "#/compare/phone-battery", "#/x/pc-ram", "#/x/pc-cpu", "#/show/pc/pc-cpu"):
+        for frag in ("", "#/t/networks", "#/t/input-output", "#/learn/software/1.3", "#/learn/software/2.2", "#/learn/software-types/5.1", "#/learn/software-types/5.2", "#/learn/software-types/6.1", "#/learn/software-types/7.1", "#/learn/software-types/7.2", "#/learn/install/1", "#/learn/install/4", "#/learn/install/8", "#/learn/install/12", "#/j/open-a-website/5", "#/j/save-a-photo/7", "#/j/tap-to-pay/6", "#/j/borrow-a-book/4", "#/j/packet-trip/8", "#/n/home?l=cables,radio,addresses,packets", "#/n/campuses?l=cables,packets", "#/networks", "#/cloud/services", "#/cloud/deployment", "#/lab/io-station", "#/lab/io-display", "#/lab/storage-drives", "#/lab/storage-enterprise", "#/d/iphone/phone-board", "#/d/galaxy/phone-battery", "#/d/laptop/lap-fan", "#/d/pc/pc-ram", "#/d/router/rt-board", "#/d/legion/legionboard", "#/d/legion/legioncpu?in=legionboard", "#/d/legion/legiondisplay-panel?in=legiondisplay", "#/d/legion/legionstorage-nand?in=legionstorage", "#/d/iphone/iphonechip-motion?in=iphone-inside", "#/d/iphone/iphonechip-a15?in=iphone-outside", "#/d/iphone/iphonecam-cameras?in=phone-camera", "#/d/laptop/lap-ssd?photo", "#/compare/phone-battery", "#/x/pc-ram", "#/x/pc-cpu", "#/show/pc/pc-cpu"):
             p.goto(URL + frag, wait=1.6)
             r = p.js(FIT)
             if r:
@@ -383,7 +583,19 @@ except ImportError:
     Image = None
 WANT = {"iphone": {"2 Screen", "5 Battery", "7 Rear cameras", "6 Main board", "7 Face ID module"}, "galaxy": {"4 Screen", "5 Battery", "3 Rear cameras"},
         "laptop": {"2 Keyboard", "3 Battery", "4 RAM", "4 SSD", "5 Fan and heat pipe"},
-        "pc": {"1 Graphics card", "2 RAM", "3 SSD", "4 CPU"}, "router": {"1 Antennas", "5 Main board", "4 Network ports"},
+        "pc": {"2 Graphics card", "3 CPU cooler", "4 RAM", "5 CPU", "6 Power supply"}, "router": {"1 Antennas", "5 Main board", "4 Network ports"},
+        "printer": {"2 Flatbed scanner", "3 Ink cartridges", "4 Print carriage", "5 Paper rollers", "5 Main board"},
+        "pr-head": {"1 Locking latches", "2 CMYK ink tanks", "3 Heater & driver", "4 Nozzle plate", "4 Encoder sensor"},
+        "laser": {"2 Toner cartridge", "3 Laser scan unit", "4 Fuser unit", "5 Pickup rollers", "6 Formatter board"},
+        "ls-toner": {"1 OPC drum", "2 Charge roller", "2 Developer roller", "3 Doctor & wiper", "4 Toner hopper"},
+        "pc-board": {"2 CPU socket", "2 RAM slots", "1 Power circuits", "3 PCIe slots", "1 M.2 SSD slots"},
+        "pc-gpu": {"1 Cooling fans", "3 Fin heatsink", "4 GPU chip", "4 Graphics memory", "6 Backplate"},
+        "pc-cooler": {"1 Cooling fan", "3 Fin stack", "4 Heat pipes", "5 Coldplate", "6 Thermal paste"},
+        "pc-psu": {"2 Intake fan", "3 AC inlet & filter", "5 Primary stage", "4 Transformer", "3 Modular sockets"},
+        "pc-ram": {"1 Heat spreader", "3 Memory chips", "3 On-stick power", "3 ID & temp chip", "4 Gold contacts"},
+        "pc-ssd": {"1 Mounting screw", "2 SSD controller", "2 DRAM cache", "2 Flash chips", "3 M.2 contacts"},
+        "pc-sata": {"1 Top cover", "2 SSD controller", "2 Flash chips", "3 SATA connectors", "5 Bottom case"},
+        "pc-fans": {"1 Fan blades", "2 Rotor magnet", "3 Copper coils", "3 Shaft bearing", "5 Frame & pads"},
         "legion": {"3 Keyboard deck", "3 Screen", "4 Battery", "6 Cooling system", "7 Main board"},
         "legionboard": {"6 CPU", "6 Graphics chip", "2 RAM sticks", "3 SSD", "4 Wi-Fi card"},
         "legioncooling": {"2 Fans", "4 Heat pipes", "3 Cooling fins", "5 Contact plates", "6 Thermal paste"},
@@ -408,11 +620,18 @@ for fw_, fh_ in ((1366, 768), (1280, 720)):
               ("legiondisplay", "legion", "legiondisplay", "legiondisplay-mounts"), ("legionstorage", "legion", "legionstorage", "legionstorage-substrate"), ("legionmemory", "legion", "legionmemory", "legionmemory-board"),
               ("iphone-screen", "iphone", "phone-screen", "iphonedisp-backing"), ("iphone-camera", "iphone", "phone-camera", "iphonecam-bracket"), ("iphone-faceid", "iphone", "iphone-truedepth", "iphonetd-bracket"),
               ("iphone-battery", "iphone", "phone-battery", "iphonebat-adhesive"), ("iphone-board", "iphone", "phone-board", "iphoneboard-lower"), ("iphone-outside", "iphone", "iphone-outside", "iphoneboard-upper"),
-              ("iphone-inside", "iphone", "iphone-inside", "iphoneinside-boards")]
-    PAGES = [(d, f"#/d/{d}/{s}") for d, s in (("iphone", "phone-sim"), ("galaxy", "phone-sim"), ("laptop", "lap-cpu"), ("pc", "pc-clock"), ("router", "rt-lights"), ("legion", "legion-speakers"))]
+              ("iphone-inside", "iphone", "iphone-inside", "iphoneinside-boards"),
+              ("pc-board", "pc", "pc-board", "pcboard-pcb"), ("pc-gpu", "pc", "pc-gpu", "pcgpu-pcb"), ("pc-cooler", "pc", "pc-cooler", "pccooler-mount"),
+              ("pc-psu", "pc", "pc-psu", "pcpsu-board"), ("pc-ram", "pc", "pc-ram", "pcram-board"), ("pc-ssd", "pc", "pc-ssd", "pcnvme-board"),
+              ("pc-sata", "pc", "pc-sata", "pcsata-board"), ("pc-fans", "pc", "pc-fans", "pcfan-cable"),
+              ("pr-head", "printer", "pr-head", "prhead-frame"), ("ls-toner", "laser", "ls-toner", "lstoner-waste")]
+    PAGES = [(d, f"#/d/{d}/{s}") for d, s in (("iphone", "phone-sim"), ("galaxy", "phone-sim"), ("laptop", "lap-cpu"), ("pc", "pc-chassis"), ("router", "rt-lights"), ("legion", "legion-speakers"), ("printer", "pr-tray"), ("laser", "ls-cassette"))]
     PAGES += [(n, f"#/d/{d}/{s}?in={k}") for n, d, k, s in LEVELS]
     for dev, frag in PAGES:
         p.goto(URL + frag, wait=4.2)
+        if not wait(p, "return !!document.getElementById('apartRange')", 10):   # a slow model: wait for it, and name the page if it never comes
+            check(f"{fw_}x{fh_} {frag} opens with its take-apart slider", False, p.js("return location.hash + ' | ' + (document.querySelector('h1')?.textContent || '')"))
+            continue
         bad, frames, end = [], [], set()
         for t in SHEET:
             p.js(f"const r = document.getElementById('apartRange'); r.value = '{t}'; r.dispatchEvent(new Event('input'));")
@@ -477,7 +696,7 @@ for w, h in ((1280, 720), (1366, 768), (1536, 864), (1920, 1080), (375, 812)):
     for theme in ("light", "dark"):
         p = page(w, h, theme)
         try:
-            for name, frag in (("shelf", ""), ("viewer", "#/d/laptop"), ("legion", "#/d/legion/legionboard"), ("level", "#/d/legion/legionstorage-nand?in=legionstorage"), ("compare", "#/compare"), ("closeup", "#/x/lap-ram"), ("journey", "#/j/save-a-photo/3")):
+            for name, frag in (("shelf", ""), ("viewer", "#/d/laptop"), ("legion", "#/d/legion/legionboard"), ("level", "#/d/legion/legionstorage-nand?in=legionstorage"), ("compare", "#/compare"), ("closeup", "#/x/lap-ram"), ("journey", "#/j/save-a-photo/3"), ("learn", "#/learn/software/2.2"), ("software-types-os", "#/learn/software-types/5.1"), ("software-types-lic", "#/learn/software-types/6.1"), ("software-types-check", "#/learn/software-types/7.1"), ("install", "#/learn/install/9"), ("cloud-services", "#/cloud/services")):
                 p.goto(URL + frag, wait=2.2)
                 m = p.js("const de = document.documentElement; return de.scrollWidth > de.clientWidth;")
                 if not p.js("return !!window.axe;"):
