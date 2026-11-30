@@ -66,13 +66,12 @@ Reading every UI file (`src/router.ts`, `src/ui/common.ts`, `src/ui/shelf.ts`, `
    - **`#/learn/software`** (`learn-software.ts`) and **`#/learn/install`** (`learn-install.ts`) have **ZERO `Back to Software` button** — only sideways links between each other!
    - **Credits** (`#/credits`) has NO back button.
 2. **Too many competing sideways links in top bars ("click to many relevant pages"):**
-   - Cloud labs (`src/ui/cloud.ts`) cram **4** links into the top bar (`See your own, rented, or both` + `▶ Story Film` + `See it in 2D` + `Back to Cloud`) alongside the `Topics` dropdown.
-   - Every 3D lab (`io-station`, `io-display`, `storage-drives`, `storage-enterprise`, `sw-apps`) puts a sideways jump (`See ...`) beside `Back to ...`, and standalone HTML files (`ict-story-ep1.html`, `week1-cloud-*.html`, `laser-cycle.html`) jump completely out of the SPA shell with inconsistent headers and a broken legacy link (`./#/cloud-tab` → `"← Back to Labs"`).
+   - Cloud labs (`src/ui/cloud.ts`) put multiple jump links into the top bar (`See your own, rented, or both` + `See it in 2D` + `Back to Cloud`) alongside the `Topics` dropdown *(the pizza-analogy story film `ict-story-ep1.html` has already been removed)*.
+   - Every 3D lab (`io-station`, `io-display`, `storage-drives`, `storage-enterprise`, `sw-apps`) puts a sideways jump (`See ...`) beside `Back to ...`, and standalone HTML files (`week1-cloud-*.html`, `laser-cycle.html`) jump completely out of the SPA shell with inconsistent headers.
    - Journey steps link directly into 3D Devices (`See the CPU in the Desktop PC`), stranding the user with no way back to the Journey step they were reading.
 3. **Six unrelated route prefixes with no hierarchy:**
-   - `#/d/...`, `#/compare`, `#/x/...`, `#/show/...`, `#/j/...`, `#/n/...`, `#/cloud/...`, `#/lab/...`, `#/learn/...`, `#/t/...`, plus 4 standalone `.html` files — the URL gives no clue which category a page belongs to.
-4. **Uncategorized / orphaned content:**
-   - `"Watch the story film"` (`ict-story-ep1.html`, which is a **Cloud** story) sits in the global Home top bar instead of inside the **Cloud** topic.
+   - `#/d/...`, `#/compare`, `#/x/...`, `#/show/...`, `#/j/...`, `#/n/...`, `#/cloud/...`, `#/lab/...`, `#/learn/...`, `#/t/...`, plus 3 standalone `.html` files — the URL gives no clue which category a page belongs to.
+4. **Weak category grouping:**
    - Devices on Home aren't given a clean category hub (`#/devices`), and lessons inside topics mix formats without clear sequence numbers.
 5. **No visible Breadcrumb / Location Trail:**
    - Once you click 2–3 levels deep, nothing in the header clearly says `Home › Software › Install an operating system` or `Home › Devices › Legion 5 › System board`.
@@ -115,9 +114,8 @@ Home  (#/)
 │
 ├── Cloud  (#/topics/cloud)
 │   ├── 1. Who looks after what        [3D Lab · services]
-│   ├── 2. Your own, rented, or both   [3D Lab · deployment]
-│   └── 3. Cloud in daily life         [Story film · ict-story-ep1.html]
-│       (2D SVG views week1-cloud-*.html kept cleanly as WebGL-off fallback & subtle 2D switch inside each Cloud lab, not top-bar clutter)
+│   └── 2. Your own, rented, or both   [3D Lab · deployment]
+│       (2D SVG views week1-cloud-*.html kept cleanly as WebGL-off fallback & subtle 2D switch inside each Cloud lab, not top-bar clutter; `ict-story-ep1.html` removed)
 │
 └── Credits  (#/credits)
 ```
@@ -142,10 +140,10 @@ Home  (#/)
    - **Rule 1 — Guaranteed Explicit Back Button:** Every single sub-page (including Devices, Compare, Close-up, Journeys, Network Maps, 3D Labs, Software 2D, Install 2D, Credits, and standalone HTML pages) displays a crisp **`← <Parent Name>`** button in the exact same left-hand position, naming *exactly* where it goes (`← Devices`, `← Legion 5`, `← Software`, `← Cloud`, `← Memory & Storage`, `← Home`).
    - **Rule 2 — Visible Breadcrumb Trail:** Compact `Category › Current Page` (or `Devices › Legion 5 › System board`) sits right above/beside the page title so students never wonder where they are.
    - **Rule 3 — Context-Aware Return (`?from=`):** When a learner follows a deep-link inside a lesson (e.g., clicking *"See the CPU in the Desktop PC"* from *Press a key · Step 2*, or *"Look closer"* from *Compare phones*), the destination URL carries `?from=...` and the Back button automatically reads **`← Back to Press a key (Step 2)`** or **`← Back to Compare phones`**!
-   - **Rule 4 — Declutter Top Bar Actions:** Remove all sideways lesson-jumping buttons from the top bar (`See pixels and scanners`, `See your own, rented, or both`, `▶ Story Film`, `See it in 2D`, `See the install, step by step`, `See how software runs`). Keep **at most 1 true utility action** in the top bar (e.g., `Present` on Device viewer; `Compare phones` on Home Devices header).
+   - **Rule 4 — Declutter Top Bar Actions:** Remove all sideways lesson-jumping buttons from the top bar (`See pixels and scanners`, `See your own, rented, or both`, `See it in 2D`, `See the install, step by step`, `See how software runs`). Keep **at most 1 true utility action** in the top bar (e.g., `Present` on Device viewer; `Compare phones` on Home Devices header).
    - **Rule 5 — Ordered In-Category Progression:** Inside the right-hand panel footer of topic lessons (just above `NOTE`), provide a compact, predictable **in-category stepper** (e.g., `Lesson 1 of 3 in Software  ·  Next: Install an operating system →`) so learners can move cleanly through a category in sequence without random jumping.
    - **Rule 6 — Clean Up Standalone HTML Pages:**
-     - Move `ict-story-ep1.html` out of the Home top bar and place it as Card #3 inside the **Cloud** topic. Fix its header link from stale `./#/cloud-tab` (`← Back to Labs`) to `./#/topics/cloud` (`← Back to Cloud`).
+     - `ict-story-ep1.html` (story film) has been removed completely.
      - Update `week1-cloud-services.html`, `week1-cloud-deployment.html`, and `laser-cycle.html` headers to match the same explicit `← Back to <Parent>` pattern.
 
 ---
@@ -167,5 +165,5 @@ Each phase will be type-checked (`tsc`), unit-tested (`vitest`), built (`vite bu
 
 1. **Implementation order:** Start with **Phase 1 (Page Organization, Routes & Back Navigation)** first so every page has a clean home, then build **Phase 2–4 (Realistic 3D Lab Rooms)** — or build one showcase 3D lab (`io-station` or `storage-drives`) right away to approve the office-desk room look first?
 2. **Scope of `sw-apps` (`Apps, platforms and licences`):** Keep it as a realistic 3D office-desk lab (as planned in Phase 4 above) so all 7 3D labs share the realistic office-desk room look, or keep only Modes 1–2 in 3D and move Licences to 2D `#/learn/software` later?
-3. **Standalone HTML pages (`ict-story-ep1.html`, `week1-cloud-*.html`, `laser-cycle.html`):** Confirm placing `ict-story-ep1.html` inside the **Cloud** category (removing it from the Home top bar) and demoting the 2D Cloud SVG pages to clean WebGL-fallback / subtle secondary links rather than primary top-bar buttons?
+3. **Standalone 2D SVG pages (`week1-cloud-*.html`, `laser-cycle.html`):** Confirm keeping the 2D Cloud SVG pages as clean WebGL fallbacks / subtle secondary links rather than primary top-bar buttons (now that `ict-story-ep1.html` is removed).
 4. **Git hygiene on `revise/realistic-3d-labs-and-nav`:** Notice `main` currently has uncommitted working-tree changes from earlier sessions (depth-2 PC, 2D software/install pages, topic tabs). Before Phase 1 edits begin, would you like a clean baseline commit of those existing changes first, or keep working directly on top of them on this branch?
