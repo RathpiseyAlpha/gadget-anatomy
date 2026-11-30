@@ -55,7 +55,7 @@ function renderServices(root: HTMLElement): View {
         </div>
         <div class="at-work">
           <p class="tag">Click any layer in the rack or list</p>
-          <div class="cloud-stack" id="c-stack" role="list"></div>
+          <div class="cloud-stack" id="c-stack" role="group" aria-label="Seven infrastructure layers"></div>
           <div class="cloud-layer-detail" id="c-detail"></div>
         </div>
         ${topicStepper(home)}
@@ -84,7 +84,7 @@ function renderServices(root: HTMLElement): View {
     stackEl.innerHTML = STACK_LAYERS.map((l, idx) => {
       const you = idx < m.youCount;
       const sel = idx === selectedLayer;
-      return `<button type="button" class="cloud-row ${you ? 'is-you' : 'is-prov'}${sel ? ' is-sel' : ''}" data-layer="${idx}">
+      return `<button type="button" class="cloud-row ${you ? 'is-you' : 'is-prov'}${sel ? ' is-sel' : ''}" data-layer="${idx}" aria-pressed="${sel}">
         <span>${idx + 1}. ${esc(l.name)}</span><em>${you ? 'YOU' : 'PROVIDER'}</em>
       </button>`;
     }).join('');

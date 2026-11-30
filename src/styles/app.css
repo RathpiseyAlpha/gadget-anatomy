@@ -2640,6 +2640,7 @@ tr:last-child td {
   justify-content: space-between;
   align-items: center;
   width: 100%;
+  min-height: 24px;
   padding: 2px 8px;
   border-radius: var(--r-control);
   border: var(--bw-fine) solid var(--line);

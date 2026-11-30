@@ -2,10 +2,10 @@
 
 - **Branch:** `revise/realistic-3d-labs-and-nav`
 - **SPEC reference:** `SPEC.md` Section 16 (Decisions 23 & 24), reconciled with Decisions 10, 20, 21, and 22.
-- **Status:** `SPEC RECONCILED — IN PROGRESS` (2026-11-30)
+- **Status:** `COMPLETE — VERIFIED` (2026-12-01)
 - **Scope:**
-  1. **Part 1 — Realistic, Living 3D Lab Scenarios (Decision 23):** Rebuild all **7** 3D labs (`io-station`, `io-display`, `storage-drives`, `storage-enterprise`, `cloud/services`, `cloud/deployment`, `sw-apps`) inside true **1:1 centimetre rooms** using the project's real **`office-desk.glb`** (`200 × 79 × 95 cm`) and **`school-chair.glb`** (`57 × 101 × 68 cm`), true-to-scale realistic objects, continuous/interactive motion, **zero analogies**, and **one-screen no-scroll fit** from `1280 × 720` up.
-  2. **Part 2 — Site-Wide Page Organization, Categorization & Navigation (Decision 24):** Keep existing concise canonical routes (`#/t/<topic>`, `#/d/...`, `#/j/...`, `#/n/...`, `#/cloud/...`, `#/lab/...`, `#/learn/...`, `#/compare`, `#/x/...`, `#/show/...`, `#/credits`) plus `#/devices` alias and `?from=` return context; add a visible **`Category › Page`** breadcrumb and one explicit verb-led **`Back to <Exact Parent>`** button (no arrow glyphs, preserving Decisions 10 & 22) to **every** non-home page; declutter top bars; add an ordered in-category stepper.
+  1. **Part 1 — Realistic, Living 3D Lab Scenarios (Decision 23):** Rebuilt all **6** active 3D labs (`io-station`, `io-display`, `storage-drives`, `storage-enterprise`, `cloud/services`, `cloud/deployment`) inside true **1:1 centimetre rooms** using the project's real **`office-desk.glb`** (`200 × 79 × 95 cm`) and **`school-chair.glb`** (`57 × 101 × 68 cm`), true-to-scale realistic objects, continuous/interactive motion, **zero analogies**, and **one-screen no-scroll fit** from `1280 × 720` up. (`#/lab/sw-apps` was superseded by 2D Scenes 5–7 at `#/learn/software-types/<step>` under Decision 21, keeping `#/lab/sw-apps` as a redirect.)
+  2. **Part 2 — Site-Wide Page Organization, Categorization & Navigation (Decision 24):** Kept existing concise canonical routes (`#/t/<topic>`, `#/d/...`, `#/j/...`, `#/n/...`, `#/cloud/...`, `#/lab/...`, `#/learn/...`, `#/compare`, `#/x/...`, `#/show/...`, `#/credits`) plus `#/devices` alias and `?from=` return context; added a visible **`Category › Page`** breadcrumb and one explicit verb-led **`Back to <Exact Parent>`** button (no arrow glyphs, preserving Decisions 10 & 22) to **every** non-home page; decluttered top bars; added an ordered in-category stepper.
 
 ---
 
