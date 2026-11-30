@@ -267,9 +267,18 @@ function bake(root: THREE.Object3D): THREE.Group {
   return out;
 }
 
+/** The parts that show on the outside of a device lying closed on a desk. Everything else is hidden inside the shell,
+ *  and the Legion's board, cooling and battery alone are about 800,000 triangles: drawn in the home scene they slowed
+ *  every frame for nothing. */
+const OUTSIDE: Record<'legion' | 'iphone', ReadonlySet<string>> = {
+  legion: new Set(['legion-cover', 'legion-deck', 'legion-trackpad', 'legiondisplay', 'legion-hinges']),
+  iphone: new Set(['phone-screen', 'phone-back', 'phone-camera', 'phone-sim']),
+};
+
 /** One of the shelf's own devices, put together, at its real size in centimetres (: its longest side). */
 function device(id: 'legion' | 'iphone', size: number, flat: boolean, board: number): Built {
-  const g = new THREE.Group(), m = buildDevice(id).object;
+  const g = new THREE.Group(), model = buildDevice(id), m = model.object;
+  for (const p of model.parts) if (!OUTSIDE[id].has(p.userData.id as string)) p.removeFromParent();
   const holder = new THREE.Group(); holder.add(m);
   const inner = bake(holder); g.add(inner);
   let box = new THREE.Box3().setFromObject(inner), d = box.getSize(new THREE.Vector3());

@@ -612,8 +612,11 @@ export class JourneyBoard {
     const kept: DOMRect[] = [];
     const hits = (r: DOMRect) => kept.some((k) => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 2 && r.bottom > k.top - 2);
     const idOf = new Map(labels.map(([id, el]) => [el, id]));
-    for (const el of order) {
-      let r = el.getBoundingClientRect();
+    // Read every label's box in one go, before any is hidden: reading after each write forced one page layout per
+    // label on every frame. The labels are absolutely placed, so hiding one never moves another.
+    const rects = order.map((el) => el.getBoundingClientRect());
+    for (const [i, el] of order.entries()) {
+      let r = rects[i]!;
       if (hits(r) && el.classList.contains('sel')) {
         const id = idOf.get(el)!;
         el.classList.add('below'); place(el, this.base.get(id)!, 14); r = el.getBoundingClientRect();

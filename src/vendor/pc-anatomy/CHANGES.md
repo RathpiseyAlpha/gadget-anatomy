@@ -27,6 +27,10 @@ Every change is also marked in the code with a `Gadget Anatomy:` comment.
 - `mainboard.ts` and `machine.ts`: installed RAM sticks (`ram`) and M.2 NVMe drives (`nvme`) marked on `userData` and
   lifted off the board assembly alongside the processor so they can be picked and opened directly from the desktop tower.
   The 60×60 invisible `ShadowMaterial` ground plane in `machine.ts` is omitted so `Stage.fit()` frames the tower tightly.
+- `materials.ts`: `temperedGlass()` has no `transmission` (nor its `thickness` and `ior`). A transmissive surface makes
+  three.js draw the whole scene a second time behind it on every frame: the desktop PC went from 795 to 1,588 draw
+  calls and about 16 frames a second on a laptop's built-in graphics (Intel UHD), and to about 68 after the change.
+  At the pane's low opacity it looks the same; only the bending of the parts seen through it is gone.
 - `pcb.ts` and `power-supply.ts`: procedural canvas texture dimensions halved (cutting texture memory by 75% and speeding up
   initial build without losing crispness at stage zoom).
 

@@ -85,8 +85,13 @@ export class BoardInspection {
 
   readonly setTarget: (target: InspectionTarget | undefined) => void;
 
+  /** The readout's height, kept by a ResizeObserver: the boards ask for it while placing labels on every frame, and
+   *  reading offsetHeight there forced a full page layout per label (500 ms in a 3 s drag on the school lab). */
+  private height = -1;
+  private readonly sizes = new ResizeObserver(() => { this.height = this.readout.offsetHeight; });
   get readoutHeight() {
-    return this.readout.offsetHeight + 20;
+    if (this.height < 0) { this.height = this.readout.offsetHeight; this.sizes.observe(this.readout); }
+    return this.height + 20;
   }
 
   private visible(object: THREE.Object3D | null): boolean {
@@ -114,6 +119,7 @@ export class BoardInspection {
   }
 
   dispose() {
+    this.sizes.disconnect();
     this.readout.remove();
   }
 }

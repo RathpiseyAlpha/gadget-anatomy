@@ -365,14 +365,15 @@ export function temperedGlass(tint = '#d6e6e8') {
     color: tint,
     metalness: 0,
     roughness: 0.03,
-    transmission: 0.96,
-    thickness: 0.07,
+    // Gadget Anatomy: no `transmission` (it was 0.96, with thickness 0.07 and ior 1.52). Any transmissive surface
+    // makes three.js draw the whole scene a second time behind it on every frame: the desktop PC went from 795 to
+    // 1,588 draw calls and ran at about 16 frames a second on a laptop's built-in graphics. At this low opacity the
+    // pane looks the same; only the slight bending of the parts seen through it is gone.
     transparent: true,
     // Kept well under the threshold the picker uses to step past a surface, so
     // the window never answers for the part behind it.
     opacity: 0.16,
     depthWrite: false,
-    ior: 1.52,
     clearcoat: 1,
     clearcoatRoughness: 0.02,
     side: T.DoubleSide,
