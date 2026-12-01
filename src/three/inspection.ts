@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { boardNavigationHint, onBoardTap } from './board-navigation.ts';
 
 export interface InspectionTarget {
   id: string;
@@ -44,23 +45,16 @@ export class BoardInspection {
     tools.append(this.select, this.back);
 
     this.readout.className = 'inspect-readout';
-    this.caption.textContent = overview;
+    const overviewCaption = overview + ' · ' + boardNavigationHint();
+    this.caption.textContent = overviewCaption;
     this.caption.setAttribute('aria-live', 'polite');
     this.ruler.className = 'inspect-ruler';
     this.ruler.hidden = true;
     this.readout.append(this.caption, this.ruler);
     host.append(this.readout);
 
-    let down: PointerEvent | undefined;
-    canvas.addEventListener('pointerdown', (e) => {
-      down = e.isPrimary && e.button === 0 ? e : undefined;
-    });
-    canvas.addEventListener('pointercancel', () => { down = undefined; });
-    canvas.addEventListener('pointerup', (e) => {
-      const start = down;
-      down = undefined;
-      if (this.select.value || !start || e.pointerId !== start.pointerId ||
-          Math.hypot(e.clientX - start.clientX, e.clientY - start.clientY) > 6) return;
+    onBoardTap(canvas, (e) => {
+      if (this.select.value) return;
       const rect = canvas.getBoundingClientRect();
       this.ray.setFromCamera(new THREE.Vector2(
         (e.clientX - rect.left) / rect.width * 2 - 1,
@@ -78,7 +72,7 @@ export class BoardInspection {
     this.setTarget = (target) => {
       this.select.value = target?.id ?? '';
       this.back.hidden = !target;
-      this.caption.textContent = target ? [target.label, target.size].filter(Boolean).join(' · ') : overview;
+      this.caption.textContent = target ? [target.label, target.size].filter(Boolean).join(' · ') : overviewCaption;
       this.ruler.hidden = !target || target.cmPerUnit === 0;
     };
   }

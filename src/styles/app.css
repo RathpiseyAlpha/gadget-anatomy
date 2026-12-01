@@ -1769,9 +1769,12 @@ details.why-box summary {
 }
 
 .scene-legend .legend-radio {
-  height: 0;
-  border-top: 2px dashed var(--radio);
-  border-radius: 0;
+  width: 18px;
+  height: 9px;
+  fill: none;
+  stroke: var(--radio);
+  stroke-width: 1.7;
+  stroke-linecap: round;
 }
 
 .scene-legend .legend-packet {

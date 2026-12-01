@@ -1,7 +1,8 @@
-// The journey board shows each step over a 3D map. Dashed strokes mark wireless links,
+// The journey board shows each step over a 3D map. Wave-shaped strokes mark wireless links,
 // and packet dots travel along the active route.
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { boardNavigationHint, createBoardControls } from './board-navigation.ts';
 import type { Journey, LinkMedium } from '../content/journeys.ts';
 import type { PropKind, Room, Scenery } from '../content/props.ts';
 import { ROLES } from '../content/roles.ts';
@@ -10,7 +11,7 @@ import { INK } from './models.ts';
 import { armouredCableSample, buildProp, buildScenery, floorMaterial, modelsFor } from './props.ts';
 import { addObjectLabelToggle, BoardInspection, type InspectionTarget } from './inspection.ts';
 import { REDUCE, studioRoom } from './stage.ts';
-import { PacketDots, trafficLine } from './traffic.ts';
+import { PacketDots, radioWaveCurve, trafficLine } from './traffic.ts';
 
 const token = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#cccccc';
 
@@ -27,6 +28,7 @@ export interface Hop {
   curve: THREE.Curve<THREE.Vector3>;
   kind?: LinkMedium;
   self?: boolean;
+  reverse?: boolean;
 }
 
 // Representative dimensions for mixed-scale routes. These are teaching models.
@@ -146,13 +148,9 @@ export class JourneyBoard {
     c.setAttribute('aria-label', `A map of "${j.title}": ${j.places.join(', ')}.`);
     host.prepend(c);
     // Interactive 3D perspective orbit, pan, and zoom for every room and scenario board.
-    this.controls = new OrbitControls(this.camera, c);
-    this.controls.enableDamping = !REDUCE;
-    this.controls.dampingFactor = 0.08;
-    this.controls.enablePan = true;
-    this.controls.enableZoom = true;
-    this.controls.minZoom = 0.55;
-    this.controls.maxZoom = 3.2;
+    this.controls = createBoardControls(this.camera, c);
+    this.controls.minZoom = 0.25;
+    this.controls.maxZoom = 16;
     this.controls.minPolarAngle = 0.12;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.06;
     this.controls.addEventListener('change', () => {
@@ -162,7 +160,7 @@ export class JourneyBoard {
     this.layer = document.createElement('div'); this.layer.className = 'labels'; this.layer.setAttribute('aria-hidden', 'true'); host.append(this.layer);
     this.hintEl = document.createElement('p');
     this.hintEl.className = 'hint board-hint';
-    this.hintEl.textContent = 'Drag to orbit · right-drag to pan · scroll to zoom';
+    this.hintEl.textContent = boardNavigationHint();
     host.append(this.hintEl);
     c.addEventListener('pointerdown', () => { this.hintEl.hidden = true; }, { once: true });
     // Archboard's view controls: 3D (45° isometric) or Flat (straight down), and Rotate view (quarter turn / R key).
@@ -355,7 +353,7 @@ export class JourneyBoard {
         const h = this.hop(s.from, s.to, s.kind);
         const wireless = s.kind === 'radio' || s.kind === 'field';
         this.route.add(trafficLine(h.curve, wireless ? 0x5996b7 : 0xb47f60, {
-          width: 1, opacity: 0.34, dash: wireless ? 5 * this.u : 0,
+          width: 1.35, opacity: 0.44,
         }));
       }
     }
@@ -398,7 +396,7 @@ export class JourneyBoard {
       const a = this.air.get(from) ?? this.top.get(from)!, b = this.air.get(to) ?? this.top.get(to)!;
       const mid = a.clone().add(b).multiplyScalar(0.5);
       mid.y = Math.max(a.y, b.y) + (kind === 'field' ? 22 : 38) * this.u;
-      const curve = new THREE.QuadraticBezierCurve3(a.clone(), mid, b.clone());
+      const curve = radioWaveCurve(new THREE.QuadraticBezierCurve3(a, mid, b));
       return { curve, kind };
     }
     const a = this.ground(from), b = this.ground(to);
@@ -554,11 +552,11 @@ export class JourneyBoard {
     this.hopNow = hop;
     const wireless = hop.kind === 'radio' || hop.kind === 'field';
     const color = hop.kind === 'fibre' ? 0xd6aa36 : wireless ? 0x429fcd : 0xe58b56;
-    this.activeLine = trafficLine(hop.curve, color, { width: 1.55, dash: wireless ? 5 * this.u : 0 });
+    this.activeLine = trafficLine(hop.curve, color);
     this.activeLine.renderOrder = 2;
     this.scene.add(this.activeLine);
     this.packets.material.color.setHex(color);
-    this.packets.follow(hop.curve, 0, REDUCE);
+    this.packets.follow(hop.curve, 0, REDUCE, hop.reverse);
     this.packets.visible = true;
     this.segStart = performance.now();
   }
@@ -577,7 +575,7 @@ export class JourneyBoard {
     const now = performance.now();
     if (!REDUCE && !this.inspected && this.hopNow && this.packets && now - this.lastAnim >= 32) {
       this.lastAnim = now;
-      this.packets.follow(this.hopNow.curve, ((now - this.segStart) / 2350) % 1, false);
+      this.packets.follow(this.hopNow.curve, ((now - this.segStart) / 2350) % 1, false, this.hopNow.reverse);
       this.dirty = true;
     }
     if (!this.dirty) return;

@@ -2,6 +2,7 @@
 //   1. IoStationBoard — Office desk room with IPOS cycle (Input -> Process -> Output -> Storage) & living devices
 //   2. IoDisplayBoard — Office desk with 27" pixel-resolution monitor, optical RGB loupe, flatbed scanner & live decoder
 import * as THREE from 'three';
+import { onBoardTap } from './board-navigation.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
   IO_DEVICES,
@@ -68,7 +69,6 @@ export class IoStationBoard extends LabRoomBase {
   private selectedId = 'keyboard';
   private ray = new THREE.Raycaster();
   private ptr = new THREE.Vector2();
-  private downPos = { x: 0, y: 0 };
   private onPick?: (deviceId: string) => void;
 
   constructor(host: HTMLElement, onPick?: (deviceId: string) => void) {
@@ -77,12 +77,7 @@ export class IoStationBoard extends LabRoomBase {
       'Interactive 3D office workstation showing Input, Process, Output, and Storage devices at real scale on a metal office desk.',
     );
     this.onPick = onPick;
-    const c = this.renderer.domElement;
-    c.addEventListener('pointerdown', (e) => { this.downPos = { x: e.clientX, y: e.clientY }; });
-    c.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - this.downPos.x, e.clientY - this.downPos.y) > 6) return;
-      this.pickAt(e);
-    });
+    onBoardTap(this.renderer.domElement, (e) => this.pickAt(e));
     this.loadAndBuild(['office-desk', 'school-chair', 'side-table', 'plant'], () => this.build());
   }
 
@@ -397,7 +392,7 @@ export class IoStationBoard extends LabRoomBase {
 
     const setS = (s: PacketStream, active: boolean) => {
       s.active = active;
-      s.lineMat.opacity = active ? 0.75 : 0.25;
+      s.lineMat.opacity = active ? 0.94 : 0.25;
     };
     if (this.filter !== 'all') {
       setS(this.streamIn, this.filter === 'input');

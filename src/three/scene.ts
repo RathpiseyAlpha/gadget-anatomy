@@ -1,11 +1,11 @@
 // The network scene board (SPEC 14.1, 7b): a 45-degree isometric journey board with real cables, yellow optical fibre,
-// dashed radio arcs, address badges, and continuous multi-packet traffic streaming hop-by-hop along the scene's trip.
+// radio waveforms, address badges, and continuous multi-packet traffic streaming hop-by-hop along the scene's trip.
 import * as THREE from 'three';
 import type { Journey, LinkMedium } from '../content/journeys.ts';
 import type { Scene, SceneLayerId, SLink } from '../content/scenes.ts';
 import { type Hop, JourneyBoard, orthoCurve, roundedPath } from './journey.ts';
 import { REDUCE } from './stage.ts';
-import { trafficLine } from './traffic.ts';
+import { radioWaveCurve, trafficLine } from './traffic.ts';
 
 function asJourney(sc: Scene): Journey {
   const place = (id: string) => sc.nodes.find((n) => n.id === id)!.place;
@@ -61,7 +61,7 @@ export class SceneBoard extends JourneyBoard {
       }
       this.paths.set(l, curve);
       const color = this.sc.ground === 'sea' ? SEA : l.kind === 'fibre' ? FIBRE : CAT6;
-      this.cables.add(trafficLine(curve, color, { width: 1.15, opacity: 0.65 }));
+      this.cables.add(trafficLine(curve, color, { width: 2.0, opacity: 0.9 }));
       if (room) {
         for (const t of [0, 1]) {
           const p = curve.getPointAt(t), dir = curve.getTangentAt(t).multiplyScalar(t ? 1 : -1);
@@ -78,9 +78,9 @@ export class SceneBoard extends JourneyBoard {
     for (const l of this.sc.links.filter((x) => x.kind === 'radio')) {
       const a = this.air.get(l.from)!, b = this.air.get(l.to)!;
       const mid = a.clone().add(b).multiplyScalar(0.5); mid.y = Math.max(a.y, b.y) + 32 * u;
-      const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+      const curve = radioWaveCurve(new THREE.QuadraticBezierCurve3(a, mid, b));
       this.paths.set(l, curve);
-      this.radio.add(trafficLine(curve, RADIO, { width: 1.1, opacity: 0.62, dash: 5 * u }));
+      this.radio.add(trafficLine(curve, RADIO, { width: 1.8, opacity: 0.82 }));
     }
     this.scene.add(this.cables, this.radio);
     this.host.dataset.boardCables = String(wired.length);
@@ -91,10 +91,7 @@ export class SceneBoard extends JourneyBoard {
     const l = this.sc.links.find((x) => (x.from === from && x.to === to) || (x.from === to && x.to === from));
     const c = l && this.paths.get(l);
     if (!c || !l) return super.hop(from, to);
-    const pts = c.getPoints(80);
-    if (l.from !== from) pts.reverse();
-    const curve = new THREE.CatmullRomCurve3(pts);
-    return { curve, kind: l.kind };
+    return { curve: c, kind: l.kind, reverse: l.from !== from };
   }
 
   private playHop(idx: number) {

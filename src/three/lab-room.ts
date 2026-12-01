@@ -4,7 +4,8 @@
 // hardware with living motion (spinning fans, live canvas screens, depressing keys, real cables, power strips,
 // wall fibre ONT), and smooth camera focus presets so small real parts can be inspected up close without distortion.
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { boardNavigationHint, createBoardControls } from './board-navigation.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { isLoaded, loadModels, model, type ModelName } from './assets.ts';
 import { addObjectLabelToggle, BoardInspection, type InspectionTarget } from './inspection.ts';
@@ -907,7 +908,7 @@ export abstract class LabRoomBase {
   private inspection?: BoardInspection;
   private inspected?: InspectionTarget;
   private overviewView?: {
-    position: THREE.Vector3; target: THREE.Vector3; zoom: number; bounds: THREE.Box3;
+    position: THREE.Vector3; target: THREE.Vector3; zoom: number; maxZoom: number; bounds: THREE.Box3;
     flat: boolean; turns: number;
   };
   private inspectionScene?: THREE.Scene;
@@ -946,13 +947,8 @@ export abstract class LabRoomBase {
     c.setAttribute('aria-label', ariaLabel);
     host.prepend(c);
 
-    this.controls = new OrbitControls(this.camera, c);
-    this.controls.enableDamping = !REDUCE;
-    this.controls.dampingFactor = 0.08;
-    this.controls.enablePan = true;
-    this.controls.enableZoom = true;
-    this.controls.minZoom = 0.45;
-    this.controls.maxZoom = 4.8;
+    this.controls = createBoardControls(this.camera, c);
+    this.controls.minZoom = 0.01;
     this.controls.minPolarAngle = 0.14;
     this.controls.maxPolarAngle = Math.PI / 2 - 0.06;
     this.controls.addEventListener('start', () => { this.easingFocus = false; });
@@ -971,7 +967,7 @@ export abstract class LabRoomBase {
 
     this.hintEl = document.createElement('p');
     this.hintEl.className = 'hint board-hint';
-    this.hintEl.textContent = 'Drag to orbit · right-drag to pan · scroll to zoom';
+    this.hintEl.textContent = boardNavigationHint();
     host.append(this.hintEl);
     c.addEventListener('pointerdown', () => { this.hintEl.hidden = true; }, { once: true });
 
@@ -1227,9 +1223,7 @@ export abstract class LabRoomBase {
   ): PacketStream {
     const group = new THREE.Group();
     const line = trafficLine(curve, lineColor, {
-      width: THREE.MathUtils.clamp(lineWidth, 1.1, 1.4),
-      opacity: 0.7,
-      dash: curve instanceof THREE.QuadraticBezierCurve3 ? 4 : 0,
+      width: THREE.MathUtils.clamp(lineWidth + 1.2, 2.2, 2.55),
     });
     const color = new THREE.Color(lineColor).lerp(new THREE.Color(orbColor), 0.35);
     const packets = new PacketDots(Math.min(3, orbCount), color.getHex());
@@ -1264,7 +1258,7 @@ export abstract class LabRoomBase {
     if (!this.inspected && target) {
       this.overviewView = {
         position: this.camera.position.clone(), target: this.controls.target.clone(), zoom: this.camera.zoom,
-        bounds: this.activeFitBox.clone(), flat: this.flat, turns: this.turns,
+        maxZoom: this.controls.maxZoom, bounds: this.activeFitBox.clone(), flat: this.flat, turns: this.turns,
       };
     }
     this.inspected = target;
@@ -1291,7 +1285,7 @@ export abstract class LabRoomBase {
       this.flat = saved.flat;
       this.turns = saved.turns;
       this.syncViewControls();
-      this.controls.maxZoom = Math.max(4.8, saved.zoom * 4);
+      this.controls.maxZoom = saved.maxZoom;
       this.camera.position.copy(saved.position);
       this.controls.target.copy(saved.target);
       this.camera.zoom = saved.zoom;
@@ -1477,7 +1471,7 @@ export abstract class LabRoomBase {
       this.camera.position.set(center.x + Math.sin(az) * horiz, center.y + Math.sin(el) * d, center.z + Math.cos(az) * horiz);
     }
     this.controls.target.copy(center);
-    this.controls.maxZoom = Math.max(4.8, zoom * 4);
+    this.controls.maxZoom = Math.max(16, zoom * 16);
     this.camera.zoom = zoom;
     this.camera.updateProjectionMatrix();
     this.controls.update();

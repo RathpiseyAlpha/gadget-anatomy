@@ -5,6 +5,7 @@
 //                             with a real Wall Fibre ONT (yellow SC plug physically unplugs on Cut Internet) and
 //                             hinged Laptop + Smartphone stand (phone wakes up syncing cloud when laptop breaks).
 import * as THREE from 'three';
+import { onBoardTap } from './board-navigation.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {
   DEPLOYMENT_MODES,
@@ -37,6 +38,7 @@ import {
   type WallFibreOntHandle,
 } from './lab-room.ts';
 import { REDUCE } from './stage.ts';
+import { radioWaveCurve } from './traffic.ts';
 
 function addRoomWindow(room: BuiltRoom, parent: THREE.Object3D, x: number, y: number, z: number, w = 112, h = 76) {
   const g = new THREE.Group();
@@ -105,7 +107,6 @@ export class CloudServicesBoard extends LabRoomBase {
   private selectedLayer = 0;
   private ray = new THREE.Raycaster();
   private ptr = new THREE.Vector2();
-  private downPos = { x: 0, y: 0 };
   private onLayerPick?: (layerIdx: number) => void;
 
   constructor(host: HTMLElement, onLayerPick?: (layerIdx: number) => void) {
@@ -115,12 +116,7 @@ export class CloudServicesBoard extends LabRoomBase {
     );
     this.onLayerPick = onLayerPick;
 
-    const c = this.renderer.domElement;
-    c.addEventListener('pointerdown', (e) => { this.downPos = { x: e.clientX, y: e.clientY }; });
-    c.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - this.downPos.x, e.clientY - this.downPos.y) > 6) return;
-      this.pickAt(e);
-    });
+    onBoardTap(this.renderer.domElement, (e) => this.pickAt(e));
 
     this.loadAndBuild(['office-desk', 'school-chair', 'plant'], () => this.build());
   }
@@ -559,8 +555,8 @@ export class CloudServicesBoard extends LabRoomBase {
     this.localStream.active = onPrem;
     this.fibreStream.active = !onPrem;
     this.dcStream.active = !onPrem;
-    this.fibreStream.lineMat.opacity = onPrem ? 0.3 : 0.75;
-    this.dcStream.lineMat.opacity = onPrem ? 0.3 : 0.75;
+    this.fibreStream.lineMat.opacity = onPrem ? 0.3 : 0.94;
+    this.dcStream.lineMat.opacity = onPrem ? 0.3 : 0.94;
 
     this.laptop.redraw((g, w, h) => this.drawLaptopScreen(g, w, h));
     this.monitor.redraw((g, w, h) => this.drawMonitorScreen(g, w, h));
@@ -760,12 +756,16 @@ export class CloudDeploymentBoard extends LabRoomBase {
     this.lapToNetStream = this.addStream(lapNetPath, 1.5, COL_BLUE, 0x60a5fa, 4, 0.30);
 
     // 3) Smartphone on stand -> Shop Router / Cloud sync (stays alive when Laptop breaks!)
-    const phoneNetPath = roundedPath([
-      desk.onTop(26, 14, 12),
-      rtPos.clone().add(new THREE.Vector3(4, 14, 0)),
+    const phone = desk.onTop(26, 14, 12);
+    const router = rtPos.clone().add(new THREE.Vector3(4, 14, 0));
+    const radioMid = phone.clone().lerp(router, 0.5).add(new THREE.Vector3(0, 10, 0));
+    const phoneNetPath = new THREE.CurvePath<THREE.Vector3>();
+    phoneNetPath.add(radioWaveCurve(new THREE.QuadraticBezierCurve3(phone, radioMid, router)));
+    phoneNetPath.add(roundedPath([
+      router,
       new THREE.Vector3(6, 98, 28),
       ontLanWorld.clone().add(new THREE.Vector3(2, -4, 4)),
-    ], 8);
+    ], 8));
     this.phoneToNetStream = this.addStream(phoneNetPath, 1.4, COL_CYAN, 0x67e8f9, 4, 0.32);
 
     // 4) Wall Fibre ONT (yellow SC optical fibre!) -> ISP Fibre Gateway -> Public Cloud Racks
@@ -949,7 +949,7 @@ export class CloudDeploymentBoard extends LabRoomBase {
       s.active = active;
       const col = broken ? COL_RED : active ? okCol : 0x64748b;
       s.lineMat.color.setHex(col);
-      s.lineMat.opacity = active || broken ? 0.78 : 0.32;
+      s.lineMat.opacity = active || broken ? 0.94 : 0.32;
     };
 
     styleStream(this.privStream, privLive, usePriv && lapBroken, COL_GREEN);

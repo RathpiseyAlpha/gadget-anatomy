@@ -3,6 +3,7 @@
 //   2. StorageEnterpriseBoard — 5 dedicated real-scale rooms: RAID IT corner, Two-desk DAS/NAS office, Data Centre SAN aisle,
 //                               Archive Tape/Optical office, and true-scale Portable & Smart Cards desk
 import * as THREE from 'three';
+import { onBoardTap } from './board-navigation.ts';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import type { EnterpriseModeId } from '../content/labs.ts';
 import {
@@ -28,6 +29,7 @@ import {
 } from './lab-room.ts';
 import type { InspectionTarget } from './inspection.ts';
 import { REDUCE } from './stage.ts';
+import { radioWaveCurve } from './traffic.ts';
 
 function makeSdCard(): THREE.Group {
   const group = new THREE.Group();
@@ -80,19 +82,13 @@ export class StorageDrivesBoard extends LabRoomBase {
 
   private ray = new THREE.Raycaster();
   private ptr = new THREE.Vector2();
-  private downPos = { x: 0, y: 0 };
 
   constructor(host: HTMLElement) {
     super(
       host,
       'Interactive 3D IT workbench with a live PC, desk surge power strip, cutaway spinning HDD, and solid-state SSD on an anti-static mat.',
     );
-    const c = this.renderer.domElement;
-    c.addEventListener('pointerdown', (e) => { this.downPos = { x: e.clientX, y: e.clientY }; });
-    c.addEventListener('pointerup', (e) => {
-      if (Math.hypot(e.clientX - this.downPos.x, e.clientY - this.downPos.y) > 6) return;
-      this.pickAt(e);
-    });
+    onBoardTap(this.renderer.domElement, (e) => this.pickAt(e));
     this.loadAndBuild(['office-desk', 'school-chair', 'plant'], () => this.build());
   }
 
@@ -700,8 +696,8 @@ export class StorageEnterpriseBoard extends LabRoomBase {
     // Shared LAN cables: PC 1 -> Switch, Switch -> NAS, Wi-Fi -> Laptop & Phone
     this.addModeStream(ms, orthoCurve(new THREE.Vector3(-196, 20, -10), new THREE.Vector3(-16, 130, -118), 10, 10), 1.2, COL_BLUE, 0x60a5fa, 4, 0.28);
     this.addModeStream(ms, orthoCurve(new THREE.Vector3(12, 130, -118), new THREE.Vector3(44, 34, -100), 20, 10), 1.4, COL_GREEN, 0x4ade80, 4, 0.32);
-    this.addModeStream(ms, new THREE.QuadraticBezierCurve3(rt.top, new THREE.Vector3(40, 155, -45), lap.top), 0.9, COL_CYAN, 0x67e8f9, 3, 0.34);
-    this.addModeStream(ms, new THREE.QuadraticBezierCurve3(rt.top, new THREE.Vector3(76, 148, -32), ph.top), 0.85, COL_CYAN, 0x67e8f9, 3, 0.34);
+    this.addModeStream(ms, radioWaveCurve(new THREE.QuadraticBezierCurve3(rt.top, new THREE.Vector3(40, 155, -45), lap.top)), 0.9, COL_CYAN, 0x67e8f9, 3, 0.34);
+    this.addModeStream(ms, radioWaveCurve(new THREE.QuadraticBezierCurve3(rt.top, new THREE.Vector3(76, 148, -32), ph.top)), 0.85, COL_CYAN, 0x67e8f9, 3, 0.34);
   }
 
   private buildSanRoom() {

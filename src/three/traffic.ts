@@ -6,16 +6,32 @@ import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 export function trafficLine(
   curve: THREE.Curve<THREE.Vector3>,
   color: number,
-  { width = 1.4, opacity = 0.75, dash = 0 } = {},
+  { width = 2.5, opacity = 0.94 } = {},
 ): Line2 {
-  const geometry = new LineGeometry().setPositions(curve.getPoints(64).flatMap((p) => p.toArray()));
+  const geometry = new LineGeometry().setPositions(curve.getPoints(96).flatMap((p) => p.toArray()));
   const material = new LineMaterial({
     color, linewidth: width, opacity, transparent: true, depthWrite: false, toneMapped: false,
-    dashed: dash > 0, dashSize: dash, gapSize: dash * 0.8,
   });
-  const line = new Line2(geometry, material);
-  if (dash) line.computeLineDistances();
-  return line;
+  return new Line2(geometry, material);
+}
+
+/** A stylized radio waveform along an arc, tapering into both antenna endpoints. */
+export function radioWaveCurve(arc: THREE.QuadraticBezierCurve3) {
+  const span = arc.v2.clone().sub(arc.v0);
+  const length = span.length();
+  const cycles = THREE.MathUtils.clamp(Math.round(length / 24), 3, 8);
+  const amplitude = Math.min(length * 0.13, 12);
+  const across = new THREE.Vector3(-span.z, 0, span.x).normalize();
+  if (across.lengthSq() === 0) across.set(1, 0, 0);
+  const segments = cycles * 12;
+  const points = [arc.v0.clone()];
+  for (let i = 1; i < segments; i++) {
+    const t = i / segments;
+    const offset = Math.sin(2 * Math.PI * cycles * t) * Math.sin(Math.PI * t) * amplitude;
+    points.push(arc.getPoint(t).addScaledVector(across, offset));
+  }
+  points.push(arc.v2.clone());
+  return new THREE.CatmullRomCurve3(points);
 }
 
 let dotTexture: THREE.DataTexture | undefined;
@@ -45,7 +61,7 @@ export class PacketDots extends THREE.Points<THREE.BufferGeometry, THREE.PointsM
   constructor(count: number, color: number) {
     const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
     super(new THREE.BufferGeometry().setAttribute('position', positions), new THREE.PointsMaterial({
-      color, size: 3.8, map: roundDot(), sizeAttenuation: false, alphaTest: 0.04,
+      color, size: 5.6, map: roundDot(), sizeAttenuation: false, alphaTest: 0.04,
       transparent: true, depthWrite: false, toneMapped: false,
     }));
     this.positions = positions;
@@ -53,11 +69,11 @@ export class PacketDots extends THREE.Points<THREE.BufferGeometry, THREE.PointsM
     this.renderOrder = 4;
   }
 
-  follow(curve: THREE.Curve<THREE.Vector3>, phase: number, still: boolean) {
+  follow(curve: THREE.Curve<THREE.Vector3>, phase: number, still: boolean, reverse = false) {
     const count = this.positions.count;
     for (let i = 0; i < count; i++) {
       const t = still ? (i + 0.5) / count : (phase + i / count) % 1;
-      curve.getPointAt(t, this.point);
+      curve.getPointAt(reverse ? 1 - t : t, this.point);
       this.positions.setXYZ(i, this.point.x, this.point.y, this.point.z);
     }
     this.positions.needsUpdate = true;

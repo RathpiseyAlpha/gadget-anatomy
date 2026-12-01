@@ -77,7 +77,7 @@ export function scene(root: HTMLElement, id: string, asked: string[]): View {
     const items: string[] = [];
     if (on.has('cables') && hasCable) items.push('<span><i style="background:#2f6fd6"></i>Copper Ethernet</span>');
     if (on.has('cables') && hasFibre) items.push(`<span><i style="background:${sc.ground === 'sea' ? '#23262b' : '#e8c13a'}"></i>${sc.ground === 'sea' ? 'Undersea fibre' : 'Optical fibre'}</span>`);
-    if (on.has('radio') && hasRadio) items.push('<span><i class="legend-radio"></i>Radio link</span>');
+    if (on.has('radio') && hasRadio) items.push('<span><svg class="legend-radio" viewBox="0 0 20 10" aria-hidden="true"><path d="M1 5 C3 0 5 0 7 5 S11 10 13 5 S17 0 19 5"/></svg>Radio link</span>');
     if (on.has('packets')) items.push('<span><i class="legend-packet"></i>Packet dots</span>');
     legend.hidden = !items.length;
     legend.innerHTML = items.join('');
