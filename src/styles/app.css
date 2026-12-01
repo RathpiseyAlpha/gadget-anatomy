@@ -1778,10 +1778,20 @@ details.why-box summary {
 }
 
 .scene-legend .legend-packet {
-  width: 6px;
-  height: 6px;
+  display: inline-grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
   border-radius: 50%;
-  background: var(--ink);
+  border: 1px solid white;
+  background: #25323d;
+  color: white;
+  font: bold 12px/1 sans-serif;
+}
+
+.board .lbl[data-flow-role]::before {
+  content: attr(data-flow-role);
+  font-weight: 400;
 }
 
 .at-work .btn,

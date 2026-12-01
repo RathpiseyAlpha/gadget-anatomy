@@ -1,5 +1,5 @@
 // The journey board shows each step over a 3D map. Wave-shaped strokes mark wireless links,
-// and packet dots travel along the active route.
+// and packet arrows travel along the active route.
 import * as THREE from 'three';
 import type { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { boardNavigationHint, createBoardControls } from './board-navigation.ts';
@@ -11,7 +11,7 @@ import { INK } from './models.ts';
 import { armouredCableSample, buildProp, buildScenery, floorMaterial, modelsFor } from './props.ts';
 import { addObjectLabelToggle, BoardInspection, type InspectionTarget } from './inspection.ts';
 import { REDUCE, studioRoom } from './stage.ts';
-import { PacketDots, radioWaveCurve, trafficLine } from './traffic.ts';
+import { PacketMarkers, radioWaveCurve, trafficLine } from './traffic.ts';
 
 const token = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#cccccc';
 
@@ -112,10 +112,11 @@ export class JourneyBoard {
   protected air = new Map<string, THREE.Vector3>();
   protected labelEls = new Map<string, HTMLElement>();
   private placeEls: { el: HTMLElement; at: THREE.Vector3; corners?: THREE.Vector3[] }[] = [];
-  private packets?: PacketDots;
+  private packets?: PacketMarkers;
   protected route = new THREE.Group();
   private activeLine?: ReturnType<typeof trafficLine>;
   private hopNow: Hop | null = null;
+  private routeSamples: THREE.Vector3[] = [];
   private segStart = 0;
   private center = new THREE.Vector3();
   private inspection?: BoardInspection;
@@ -358,7 +359,7 @@ export class JourneyBoard {
       }
     }
 
-    this.packets = new PacketDots(PACKET_COUNT, 0xe58b56);
+    this.packets = new PacketMarkers(PACKET_COUNT, 0xe58b56);
     this.packets.visible = false;
     this.scene.add(this.packets);
 
@@ -536,6 +537,7 @@ export class JourneyBoard {
 
   protected clearTraffic() {
     this.hopNow = null;
+    this.routeSamples = [];
     if (this.activeLine) {
       this.activeLine.removeFromParent();
       this.activeLine.geometry.dispose();
@@ -550,13 +552,13 @@ export class JourneyBoard {
     this.clearTraffic();
     if (hop.self || !this.packets) return;
     this.hopNow = hop;
+    this.routeSamples = hop.curve.getSpacedPoints(16);
     const wireless = hop.kind === 'radio' || hop.kind === 'field';
     const color = hop.kind === 'fibre' ? 0xd6aa36 : wireless ? 0x429fcd : 0xe58b56;
-    this.activeLine = trafficLine(hop.curve, color);
+    this.activeLine = trafficLine(hop.curve, color, { width: 3.4, opacity: 1 });
     this.activeLine.renderOrder = 2;
     this.scene.add(this.activeLine);
-    this.packets.material.color.setHex(color);
-    this.packets.follow(hop.curve, 0, REDUCE, hop.reverse);
+    this.packets.material.uniforms.tint!.value.setHex(color);
     this.packets.visible = true;
     this.segStart = performance.now();
   }
@@ -573,9 +575,10 @@ export class JourneyBoard {
     if (document.hidden) return;
     if (this.built && this.controls.enableDamping) this.controls.update();
     const now = performance.now();
-    if (!REDUCE && !this.inspected && this.hopNow && this.packets && now - this.lastAnim >= 32) {
+    if (!this.inspected && this.hopNow && this.packets && (this.dirty || (!REDUCE && now - this.lastAnim >= 32))) {
       this.lastAnim = now;
-      this.packets.follow(this.hopNow.curve, ((now - this.segStart) / 2350) % 1, false, this.hopNow.reverse);
+      const pixelsPerUnit = this.host.clientHeight * this.camera.zoom / (this.camera.top - this.camera.bottom);
+      this.packets.follow(this.hopNow.curve, ((now - this.segStart) / 2350) % 1, REDUCE, pixelsPerUnit, this.hopNow.reverse);
       this.dirty = true;
     }
     if (!this.dirty) return;
@@ -613,13 +616,21 @@ export class JourneyBoard {
     // Read every label's box in one go, before any is hidden: reading after each write forced one page layout per
     // label on every frame. The labels are absolutely placed, so hiding one never moves another.
     const rects = order.map((el) => el.getBoundingClientRect());
+    const boardRect = this.host.getBoundingClientRect();
+    // Reserve the active path between devices so unrelated labels cannot cover traffic on a small map.
+    const routeRects = this.routeSamples.slice(1, -1).map((p) => {
+      v.copy(p).project(this.camera);
+      return new DOMRect(boardRect.left + (v.x + 1) * w / 2 - 10, boardRect.top + (1 - v.y) * h / 2 - 10, 20, 20);
+    });
     for (const [i, el] of order.entries()) {
       let r = rects[i]!;
       if (hits(r) && el.classList.contains('sel')) {
         const id = idOf.get(el)!;
         el.classList.add('below'); place(el, this.base.get(id)!, 14); r = el.getBoundingClientRect();
       }
-      if (hits(r)) el.style.display = 'none'; else kept.push(r);
+      const coversTraffic = !el.classList.contains('sel') && routeRects.some((area) =>
+        r.left < area.right && r.right > area.left && r.top < area.bottom && r.bottom > area.top);
+      if (hits(r) || coversTraffic) el.style.display = 'none'; else kept.push(r);
     }
   }
 

@@ -13,7 +13,7 @@ import { orthoCurve, roundedPath } from './journey.ts';
 import { INK } from './models.ts';
 import { buildProp, buildScenery, floorMaterial } from './props.ts';
 import { REDUCE, studioRoom } from './stage.ts';
-import { PacketDots, trafficLine } from './traffic.ts';
+import { PacketMarkers, trafficLine } from './traffic.ts';
 
 const token = (n: string) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || '#cccccc';
 
@@ -62,7 +62,7 @@ export interface FocusPreset {
 export interface PacketStream {
   group: THREE.Group;
   curve: THREE.Curve<THREE.Vector3>;
-  packets: PacketDots;
+  packets: PacketMarkers;
   lineMat: ReturnType<typeof trafficLine>['material'];
   active: boolean;
   speed: number;
@@ -1226,8 +1226,7 @@ export abstract class LabRoomBase {
       width: THREE.MathUtils.clamp(lineWidth + 1.2, 2.2, 2.55),
     });
     const color = new THREE.Color(lineColor).lerp(new THREE.Color(orbColor), 0.35);
-    const packets = new PacketDots(Math.min(3, orbCount), color.getHex());
-    packets.follow(curve, 0, REDUCE);
+    const packets = new PacketMarkers(Math.min(3, orbCount), color.getHex());
     group.add(line, packets);
     parent.add(group);
     const stream = { group, curve, packets, lineMat: line.material, active: true, speed, phase: 0 };
@@ -1659,11 +1658,12 @@ export abstract class LabRoomBase {
     this.controls.update();
     const animatingCustom = this.updateCustom(dt);
 
+    const pixelsPerUnit = this.host.clientHeight * this.camera.zoom / (this.camera.top - this.camera.bottom);
     for (const stream of this.streams) {
       stream.packets.visible = stream.active;
       if (!stream.active || !stream.group.visible || (REDUCE && !this.dirty)) continue;
       if (!REDUCE) stream.phase = (stream.phase + dt * stream.speed) % 1;
-      stream.packets.follow(stream.curve, stream.phase, REDUCE);
+      stream.packets.follow(stream.curve, stream.phase, REDUCE, pixelsPerUnit);
     }
 
     if (this.dirty || hasStream || animatingCustom || moving) {

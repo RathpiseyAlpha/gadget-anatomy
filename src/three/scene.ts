@@ -98,6 +98,10 @@ export class SceneBoard extends JourneyBoard {
     this.hopNo = idx;
     this.step(idx);
     const from = this.sc.trip[idx]!, to = this.sc.trip[idx + 1]!;
+    for (const [id, label] of this.labelEls) {
+      if (id === from || id === to) label.dataset.flowRole = id === from ? 'From' : 'To';
+      else delete label.dataset.flowRole;
+    }
     const l = this.sc.links.find((x) => (x.from === from && x.to === to) || (x.from === to && x.to === from));
     this.onHop?.(idx, from, to, l?.kind ?? 'cable');
   }
@@ -120,10 +124,11 @@ export class SceneBoard extends JourneyBoard {
         if (REDUCE) this.playHop(hops - 1);
         else {
           this.playHop(0);
-          this.timer = window.setInterval(() => this.playHop((this.hopNo + 1) % hops), 2200);
+          if (hops > 1) this.timer = window.setInterval(() => this.playHop((this.hopNo + 1) % hops), 3200);
         }
       } else {
         this.clearTraffic();
+        for (const label of this.labelEls.values()) delete label.dataset.flowRole;
         this.lit(new Set());
       }
       this.dirty = true;
