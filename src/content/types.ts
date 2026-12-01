@@ -34,7 +34,7 @@ export interface Part {
   size?: Size;
   photo?: Photo;
   /** A part that can be looked at alone, turned and labelled. */
-  closeup?: 'dimm' | 'sodimm' | 'cpu';
+  closeup?: 'dimm' | 'sodimm' | 'cpu' | 'contactless';
   /** Published specifications, each line from one of `sources`. */
   specs?: Record<string, string>;
   /** Where the facts come from (depth 2: every part names its sources; SPEC section 13). */
@@ -51,7 +51,7 @@ export type Topic = 'Input and output' | 'Processing' | 'Memory and storage' | '
 export interface Pin { part: string; x: number; y: number }
 
 export interface Device {
-  id: 'iphone' | 'galaxy' | 'laptop' | 'legion' | 'pc' | 'router' | 'printer' | 'laser';
+  id: 'iphone' | 'galaxy' | 'laptop' | 'legion' | 'pc' | 'router' | 'printer' | 'laser' | import('./contactless.ts').ContactDevice;
   name: string;
   /** The real product this model follows, if any. */
   product?: string;

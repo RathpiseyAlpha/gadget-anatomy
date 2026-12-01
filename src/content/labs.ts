@@ -3,7 +3,7 @@
 //   - Secondary Storage: RAM vs Storage (Power Cut) + Cutaway HDD vs SSD, Enterprise RAID/DAS/NAS/SAN/Tape + Cards
 //   (Software scenes are 2D under SPEC decision 21: src/content/learn.ts and src/content/learn-types.ts)
 
-export type LabId = 'io-station' | 'io-display' | 'storage-drives' | 'storage-enterprise';
+export type LabId = 'io-station' | 'io-display' | 'storage-drives' | 'storage-enterprise' | 'contactless';
 
 /* ======================== INPUT & OUTPUT: IPOS & SORT ======================== */
 export type IoCategory = 'all' | 'input' | 'output' | 'both';

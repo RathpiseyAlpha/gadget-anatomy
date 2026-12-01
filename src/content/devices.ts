@@ -1,4 +1,5 @@
 import { PHOTOS } from './photos.ts';
+import { contactDevices } from './contactless.ts';
 import { SRC } from './parts.ts';
 import type { Device } from './types.ts';
 
@@ -207,6 +208,7 @@ export const DEVICES: Device[] = [
     },
     view: [0.62, 0.82, 1],
   },
+  ...contactDevices,
 ];
 
 export const deviceById = (id: string) => DEVICES.find((d) => d.id === id);

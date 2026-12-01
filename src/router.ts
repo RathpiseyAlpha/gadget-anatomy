@@ -24,7 +24,7 @@ export type Route =
   | { view: 'journey'; journey: string; step: number }
   | { view: 'scene'; scene: string; layers: string[] }
   | { view: 'cloud'; lab: 'services' | 'deployment' }
-  | { view: 'lab'; lab: 'io-station' | 'io-display' | 'storage-drives' | 'storage-enterprise' }
+  | { view: 'lab'; lab: import('./content/labs.ts').LabId; application?: string }
   | { view: 'learn'; page: 'software' | 'software-types' | 'install'; step: string }
   | { view: 'shelf'; topic: string }
   | { view: 'credits' };
@@ -72,6 +72,7 @@ export function parse(hash: string): Route {
   ) {
     return { view: 'lab', lab: seg[1] };
   }
+  if (seg[0] === 'lab' && seg[1] === 'contactless') return { view: 'lab', lab: 'contactless', ...(q.has('case') ? { application: q.get('case')! } : {}) };
   if (seg[0] === 'lab' && seg[1] === 'sw-os') return { view: 'learn', page: 'software', step: '1.1' };   // the old 3D software board
   if (seg[0] === 'lab' && seg[1] === 'sw-apps') return { view: 'learn', page: 'software-types', step: '5.1' };   // replaced by 2D Scenes 5–7
   if (seg[0] === 'learn' && seg[1] === 'software') return { view: 'learn', page: 'software', step: SOFTWARE_STEPS.includes(seg[2] ?? '') ? seg[2]! : '1.1' };
@@ -98,7 +99,7 @@ export function href(r: Route): string {
     case 'journey': return `#/j/${e(r.journey)}/${r.step}`;
     case 'scene': return `#/n/${e(r.scene)}${r.layers.length ? `?l=${r.layers.map(e).join(',')}` : ''}`;
     case 'cloud': return `#/cloud/${r.lab}`;
-    case 'lab': return `#/lab/${r.lab}`;
+    case 'lab': return `#/lab/${r.lab}` + (r.lab === 'contactless' && r.application ? '?case=' + e(r.application) : '');
     case 'learn': return `#/learn/${r.page}/${r.step}`;
     case 'credits': return '#/credits';
   }

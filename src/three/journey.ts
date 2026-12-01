@@ -554,6 +554,7 @@ export class JourneyBoard {
     this.hopNow = hop;
     this.routeSamples = hop.curve.getSpacedPoints(16);
     const wireless = hop.kind === 'radio' || hop.kind === 'field';
+    this.packets.wirelessFraction = wireless ? 1 : 0;
     const color = hop.kind === 'fibre' ? 0xd6aa36 : wireless ? 0x429fcd : 0xe58b56;
     this.activeLine = trafficLine(hop.curve, color, { width: 3.4, opacity: 1 });
     this.activeLine.renderOrder = 2;
@@ -578,7 +579,7 @@ export class JourneyBoard {
     if (!this.inspected && this.hopNow && this.packets && (this.dirty || (!REDUCE && now - this.lastAnim >= 32))) {
       this.lastAnim = now;
       const pixelsPerUnit = this.host.clientHeight * this.camera.zoom / (this.camera.top - this.camera.bottom);
-      this.packets.follow(this.hopNow.curve, ((now - this.segStart) / 2350) % 1, REDUCE, pixelsPerUnit, this.hopNow.reverse);
+      this.packets.follow(this.hopNow.curve, (now - this.segStart) / 2350, REDUCE, pixelsPerUnit, this.hopNow.reverse);
       this.dirty = true;
     }
     if (!this.dirty) return;

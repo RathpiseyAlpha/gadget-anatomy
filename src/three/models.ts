@@ -5,6 +5,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { buildKitLevel, MM_PER_UNIT, type KitLevel } from 'pc-anatomy';
 import type { Device } from '../content/types.ts';
+import { isContactDevice } from '../content/contactless.ts';
+import { buildContactDevice } from './contactless.ts';
 import './iphone.ts';
 import { buildLaserPrinter, buildPrinter, buildPrinthead, buildTonerCartridge } from './printer.ts';
 
@@ -43,7 +45,7 @@ function rbox(w: number, h: number, d: number, r: number, mat: THREE.Material, x
 export interface Model { object: THREE.Group; parts: THREE.Object3D[] }
 
 /** Collects the parts of a model: each a group with its id, its place, and which way it moves when taken apart. */
-class Builder {
+export class Builder {
   object = new THREE.Group();
   parts: THREE.Group[] = [];
   part(id: string, kids: THREE.Object3D[], home: [number, number, number], lift: [number, number, number]) {
@@ -347,6 +349,7 @@ const PC_PSU_LIFTS: Record<string, [number, number, number]> = {
 
 /** A device's model, or one of its assemblies on its own (`level`, depth 2). */
 export function buildDevice(id: Device['id'], level: string | null = null): Model {
+  if (isContactDevice(id)) return buildContactDevice(id);
   if (id === 'legion') return kitModel((level ?? 'legion') as KitLevel, LEGION_LIFTS);
   if (id === 'iphone') return kitModel((level ?? 'iphone') as KitLevel);
   if (id === 'pc') {

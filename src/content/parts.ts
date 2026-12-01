@@ -1,4 +1,5 @@
 import { PHOTOS } from './photos.ts';
+import { contactParts } from './contactless.ts';
 import type { Part, Source } from './types.ts';
 
 /** Sources shared by several parts. */
@@ -30,6 +31,7 @@ export const SRC = {
 const APPROX = 'approximate: where it sits was read from the teardown photos';
 
 const list: Part[] = [
+  ...contactParts,
   // ---------- phones (the same ids for the iPhone and the Galaxy: the same anatomy)
   { id: 'phone-screen', name: 'Screen', role: 'output', topic: 'Input and output',
     plain: 'It shows you everything the phone does. A clear touch layer on top is also an input: it feels where your finger is.',

@@ -84,7 +84,7 @@ export const SCENES: Scene[] = [
         why: 'Pairing prevents a stranger\'s phone nearby from hijacking your earbuds or speaker.' },
       { id: 'packets', title: 'Small packets of sound',
         text: 'Music streams from your phone to the earbuds as a continuous chain of tiny compressed audio packets, arriving smoothly enough that your ears hear unbroken sound.',
-        why: 'Follow the arrows along the Bluetooth waveform from the phone to the earbuds.' },
+        why: 'The ripples spread out from the phone. The packet arrows point toward the earbuds.' },
     ],
     trip: ['phone', 'buds'],
   },

@@ -760,13 +760,15 @@ export class CloudDeploymentBoard extends LabRoomBase {
     const router = rtPos.clone().add(new THREE.Vector3(4, 14, 0));
     const radioMid = phone.clone().lerp(router, 0.5).add(new THREE.Vector3(0, 10, 0));
     const phoneNetPath = new THREE.CurvePath<THREE.Vector3>();
-    phoneNetPath.add(radioWaveCurve(new THREE.QuadraticBezierCurve3(phone, radioMid, router)));
+    const wifiLink = radioWaveCurve(new THREE.QuadraticBezierCurve3(phone, radioMid, router));
+    phoneNetPath.add(wifiLink);
     phoneNetPath.add(roundedPath([
       router,
       new THREE.Vector3(6, 98, 28),
       ontLanWorld.clone().add(new THREE.Vector3(2, -4, 4)),
     ], 8));
     this.phoneToNetStream = this.addStream(phoneNetPath, 1.4, COL_CYAN, 0x67e8f9, 4, 0.32);
+    this.phoneToNetStream.packets.wirelessFraction = wifiLink.getLength() / phoneNetPath.getLength();
 
     // 4) Wall Fibre ONT (yellow SC optical fibre!) -> ISP Fibre Gateway -> Public Cloud Racks
     const netCloudPath = roundedPath([

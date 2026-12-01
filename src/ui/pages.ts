@@ -44,8 +44,7 @@ export function compare(root: HTMLElement, partId: string | null, from: string |
 export function closeup(root: HTMLElement, partId: string, from: string | null = null): View {
   const p = PARTS[partId];
   if (!p?.closeup) { location.hash = '#/'; return { dispose() {} }; }
-  const group = p.closeup === 'cpu' ? buildCPU() : buildRAM(p.closeup);
-  const facts = p.closeup === 'dimm'
+  const facts = p.closeup === 'contactless' ? Object.entries(p.specs ?? {}) : p.closeup === 'dimm'
     ? [['Length', '133.35 mm'], ['Height', '31.25 mm'], ['Gold contacts', '288 (144 each side)'], ['Laptop RAM (SO-DIMM) length', 'about 67.6 mm']]
     : p.closeup === 'sodimm' ? [['Length', 'about 67.6 mm'], ['Desktop RAM (DIMM) length', '133.35 mm']]
     : [['Size', '45 × 37.5 mm'], ['Socket', 'Intel LGA 1700']];
@@ -63,7 +62,7 @@ export function closeup(root: HTMLElement, partId: string, from: string | null =
       <div class="name">${chip(p.role)}<h2>${esc(p.name)}</h2></div>
       <p class="what">${esc(p.plain)}</p>
       <dl class="measure">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
-      <p class="src">Sizes: ${esc(src)}</p>
+      <p class="src">${p.closeup === 'contactless' ? p.sources?.map(s => `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(' · ') : 'Sizes: ' + esc(src)}</p>
       ${NOTE}
     </div></aside>
   </main>`;
@@ -71,10 +70,13 @@ export function closeup(root: HTMLElement, partId: string, from: string | null =
   let stage: Stage | null = null;
   const host = root.querySelector<HTMLElement>('#stage')!;
   if (webglAvailable()) {
+    const group = p.closeup === 'contactless' ? buildDevice(backDev.id).parts.find(part => part.userData.id === p.id)!
+      : p.closeup === 'cpu' ? buildCPU() : buildRAM(p.closeup);
+    group.position.set(0, 0, 0);
     const object = new THREE.Group(); object.add(group);
     const model: Model = { object, parts: [] };
-    const labels = (group.userData.labels as { text: string; note?: string; at: [number, number, number]; below?: boolean }[]).map((l) => ({ ...l, color: roleColor(p.role) }));
-    stage = new Stage(host, { model, view: p.closeup === 'cpu' ? [0.5, 0.9, 1] : [0.2, 0.3, 1], labels, turn: true, name: `3D model of ${p.name}, turning slowly, with its pieces labelled.`, margin: 1.25 });
+    const labels = ((group.userData.labels ?? []) as { text: string; note?: string; at: [number, number, number]; below?: boolean }[]).map((l) => ({ ...l, color: roleColor(p.role) }));
+    stage = new Stage(host, { model, view: p.closeup === 'contactless' ? [0.4, 1.3, 0.8] : p.closeup === 'cpu' ? [0.5, 0.9, 1] : [0.2, 0.3, 1], labels, turn: true, name: `3D close-up of ${p.name}.`, margin: 1.25 });
   } else host.innerHTML = '<p class="nogl">This browser cannot draw 3D. The photo and the sizes are beside this space.</p>';
   return { dispose: () => stage?.dispose() };
 }

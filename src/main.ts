@@ -35,7 +35,7 @@ function render() {
     : r.view === 'journey' ? journey(root, r.journey, r.step)
     : r.view === 'scene' ? scene(root, r.scene, r.layers)
     : r.view === 'cloud' ? cloudView(root, r.lab)
-    : r.view === 'lab' ? labView(root, r.lab)
+    : r.view === 'lab' ? labView(root, r.lab, r.application)
     : r.view === 'learn'
       ? (r.page === 'software'
         ? learnSoftware(root, r.step as SoftwareStep)

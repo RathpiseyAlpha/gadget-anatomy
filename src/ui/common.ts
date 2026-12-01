@@ -90,6 +90,9 @@ export function resolveFrom(raw: string | null | undefined): { href: string; lab
   if (raw === 'lab:storage-drives') {
     return { href: href({ view: 'lab', lab: 'storage-drives' }), label: 'Back to the storage workbench', crumb: 'Memory and storage' };
   }
+  if (parts[0] === 'lab' && parts[1] === 'contactless') {
+    return { href: href({ view: 'lab', lab: 'contactless', application: parts[2] }), label: 'Back to NFC and RFID', crumb: 'Input and output' };
+  }
   if (parts[0] === 'compare') {
     const part = parts[1] || null;
     return { href: href({ view: 'compare', part }), label: 'Back to Compare phones', crumb: 'Compare two phones' };

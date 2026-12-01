@@ -11,7 +11,7 @@ export type TopicCard =
   | { kind: 'journey'; id: string }
   | { kind: 'scene'; id: string }
   | { kind: 'learn'; page: 'software' | 'software-types' | 'install'; title: string; summary: string; count: string }
-  | { kind: 'lab'; lab: 'io-station' | 'io-display' | 'storage-drives' | 'storage-enterprise'; title: string; summary: string }
+  | { kind: 'lab'; lab: import('./labs.ts').LabId; title: string; summary: string }
   | { kind: 'cloud'; lab: 'services' | 'deployment'; title: string; summary: string };
 
 export interface Topic { id: string; name: string; role: Role | null; intro: string; cards: TopicCard[] }
@@ -31,6 +31,7 @@ export const TOPICS: Topic[] = [
       { kind: 'lab', lab: 'io-display', title: 'Pixels and scanners', summary: 'Zoom from a 4 × 4 grid of pixels to a 4K screen, and see how scanners read marks, letters and QR codes.' },
       { kind: 'journey', id: 'pay-with-qr' },
       { kind: 'journey', id: 'borrow-a-book' },
+      { kind: 'lab', lab: 'contactless', title: 'NFC and RFID in use', summary: 'Follow a pass, badge or tag through six real-world reader interactions.' },
     ],
   },
   {

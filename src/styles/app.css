@@ -1465,6 +1465,56 @@ main:focus {
   background: var(--sheet);
 }
 
+.contact-picker {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--s2);
+  background: var(--sheet);
+  padding: var(--s2) var(--s4);
+  border-bottom: var(--bw) solid var(--edge);
+  font: var(--t-small);
+}
+.contact-picker select {
+  max-width: 100%;
+  font: inherit;
+  padding: 6px 10px;
+  color: var(--ink);
+  background: var(--sheet);
+  border: var(--bw) solid var(--edge);
+  border-radius: var(--r-control);
+}
+#exchange-panel {
+  display: grid;
+  gap: var(--s3);
+}
+#exchange-panel .credit {
+  text-align: left;
+  padding: 0;
+}
+
+.contact-display {
+  position: absolute;
+  z-index: 3;
+  bottom: var(--s3);
+  left: var(--s3);
+  max-width: min(430px, calc(100% - 2 * var(--s3)));
+  padding: var(--s2) var(--s3);
+  border: var(--bw) solid var(--edge);
+  border-left: 5px solid var(--radio);
+  border-radius: var(--r-control);
+  background: var(--sheet);
+  color: var(--ink);
+  pointer-events: none;
+}
+.contact-display[data-phase="result"] { border-left-color: var(--marker); }
+.contact-display strong { font: 700 13px/1.4 var(--font-mono); }
+.contact-display dl { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 4px 0 0; }
+.contact-display dt { font: var(--t-hint); color: var(--muted); }
+.contact-display dd { margin: 0; font: var(--t-small); }
+.stage:has(.contact-display:not([hidden])):not([data-inspected]:not([data-inspected=""])) .inspect-readout,
+.stage[data-inspected]:not([data-inspected=""]) .contact-display { visibility: hidden; }
+
 .ribbon-tab {
   flex: 1 1 0;
   min-width: 0;

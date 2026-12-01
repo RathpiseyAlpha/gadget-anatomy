@@ -23,6 +23,7 @@ import { backTo, topicOf } from '../content/topics.ts';
 import { href } from '../router.ts';
 import { IoDisplayBoard, IoStationBoard } from '../three/io-boards.ts';
 import { StorageDrivesBoard, StorageEnterpriseBoard } from '../three/storage-boards.ts';
+import { contactlessLab } from './contactless.ts';
 import { webglAvailable } from '../three/stage.ts';
 import { backLink, esc, NOTE, topBar, topicStepper, wireTopBar, type View } from './common.ts';
 
@@ -33,7 +34,8 @@ const labBack = (lab: LabId): [string, string, string] => {
   return f ? [href({ view: 'shelf', topic: f.topic.id }), backTo(f.topic), f.topic.name] : ['#/', 'Back to Home', 'Gadget Anatomy'];
 };
 
-export function labView(root: HTMLElement, id: LabId): View {
+export function labView(root: HTMLElement, id: LabId, application?: string): View {
+  if (id === 'contactless') return contactlessLab(root, application);
   if (id === 'io-station') return renderIoStation(root);
   if (id === 'io-display') return renderIoDisplay(root);
   if (id === 'storage-drives') return renderStorageDrives(root);

@@ -11,7 +11,7 @@ import { esc, FOOT, roleColor, topBar, wireTopBar, type View } from './common.ts
 
 // Thumbnails are drawn once per visit (and again when the theme changes).
 const thumbs = new Map<string, string>();
-const THUMB_VIEW: Record<Device['id'], { view: [number, number, number]; apart: number }> = {
+const THUMB_VIEW: Partial<Record<Device['id'], { view: [number, number, number]; apart: number }>> = {
   iphone: { view: [-0.35, -1, -0.65], apart: 0 },   // from the back: the camera layouts differ
   galaxy: { view: [-0.35, -1, -0.65], apart: 0 },
   laptop: { view: [0.8, 0.75, 1], apart: 0.35 },
@@ -22,7 +22,7 @@ const THUMB_VIEW: Record<Device['id'], { view: [number, number, number]; apart: 
   laser: { view: [0.75, 0.68, 1], apart: 0 },
 };
 function thumb(d: Device) {
-  if (!thumbs.has(d.id)) { const t = THUMB_VIEW[d.id]; thumbs.set(d.id, snapshot(buildDevice(d.id), t.view, 300, 180, t.apart)); }
+  if (!thumbs.has(d.id)) { const t = THUMB_VIEW[d.id]; thumbs.set(d.id, snapshot(buildDevice(d.id), t?.view ?? d.view, 300, 180, t?.apart ?? 0)); }
   return thumbs.get(d.id)!;
 }
 window.addEventListener('ga-theme', () => thumbs.clear());

@@ -895,6 +895,7 @@ export abstract class LabRoomBase {
   protected fitBox = new THREE.Box3();
   protected activeFitBox = new THREE.Box3();
   protected center = new THREE.Vector3();
+  protected viewAzimuth = Math.PI / 4;
   protected walls: RoomWall[] = [];
   protected labelsLayer: HTMLElement;
   protected pinsSvg: SVGSVGElement;
@@ -1234,9 +1235,9 @@ export abstract class LabRoomBase {
     return stream;
   }
 
-  protected setInspectionTargets(targets: InspectionTarget[]) {
+  protected setInspectionTargets(targets: InspectionTarget[], overview = 'Room proportions · Select an object to zoom') {
     this.inspection = new BoardInspection(this.host, this.tools, this.renderer.domElement, this.camera, targets,
-      'Room proportions · Select an object to zoom', (target) => this.inspect(target));
+      overview, (target) => this.inspect(target));
     if (targets.some((t) => t.detail)) {
       const scene = this.inspectionScene = new THREE.Scene();
       scene.environment = this.scene.environment;
@@ -1418,7 +1419,7 @@ export abstract class LabRoomBase {
 
     const span = box.getSize(new THREE.Vector3());
     const d = Math.max(span.x, span.y, span.z, 60) * 2.4;
-    const az = Math.PI / 4 + (this.turns * Math.PI) / 2;
+    const az = this.viewAzimuth + (this.turns * Math.PI) / 2;
     if (this.flat) {
       this.camera.position.set(center.x + Math.sin(az) * 0.01 * d, center.y + d, center.z + Math.cos(az) * 0.01 * d);
     } else {
@@ -1461,7 +1462,7 @@ export abstract class LabRoomBase {
   private applyCamFrame(center: THREE.Vector3, zoom: number) {
     const span = this.fitBox.getSize(new THREE.Vector3());
     const d = Math.max(span.x, span.y, span.z, 100) * 2.4;
-    const az = Math.PI / 4 + (this.turns * Math.PI) / 2;
+    const az = this.viewAzimuth + (this.turns * Math.PI) / 2;
     if (this.flat) {
       this.camera.position.set(center.x + Math.sin(az) * 0.01 * d, center.y + d, center.z + Math.cos(az) * 0.01 * d);
     } else {
@@ -1662,7 +1663,7 @@ export abstract class LabRoomBase {
     for (const stream of this.streams) {
       stream.packets.visible = stream.active;
       if (!stream.active || !stream.group.visible || (REDUCE && !this.dirty)) continue;
-      if (!REDUCE) stream.phase = (stream.phase + dt * stream.speed) % 1;
+      if (!REDUCE) stream.phase += dt * stream.speed;
       stream.packets.follow(stream.curve, stream.phase, REDUCE, pixelsPerUnit);
     }
 

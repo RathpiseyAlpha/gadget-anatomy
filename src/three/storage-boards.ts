@@ -696,8 +696,10 @@ export class StorageEnterpriseBoard extends LabRoomBase {
     // Shared LAN cables: PC 1 -> Switch, Switch -> NAS, Wi-Fi -> Laptop & Phone
     this.addModeStream(ms, orthoCurve(new THREE.Vector3(-196, 20, -10), new THREE.Vector3(-16, 130, -118), 10, 10), 1.2, COL_BLUE, 0x60a5fa, 4, 0.28);
     this.addModeStream(ms, orthoCurve(new THREE.Vector3(12, 130, -118), new THREE.Vector3(44, 34, -100), 20, 10), 1.4, COL_GREEN, 0x4ade80, 4, 0.32);
-    this.addModeStream(ms, radioWaveCurve(new THREE.QuadraticBezierCurve3(rt.top, new THREE.Vector3(40, 155, -45), lap.top)), 0.9, COL_CYAN, 0x67e8f9, 3, 0.34);
-    this.addModeStream(ms, radioWaveCurve(new THREE.QuadraticBezierCurve3(rt.top, new THREE.Vector3(76, 148, -32), ph.top)), 0.85, COL_CYAN, 0x67e8f9, 3, 0.34);
+    for (const [mid, end] of [[new THREE.Vector3(40, 155, -45), lap.top], [new THREE.Vector3(76, 148, -32), ph.top]] as const) {
+      const wifi = this.addModeStream(ms, radioWaveCurve(new THREE.QuadraticBezierCurve3(rt.top, mid, end)), 0.9, COL_CYAN, 0x67e8f9, 3, 0.34);
+      wifi.packets.wirelessFraction = 1;
+    }
   }
 
   private buildSanRoom() {

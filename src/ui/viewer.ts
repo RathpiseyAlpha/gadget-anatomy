@@ -1,6 +1,7 @@
 // The anatomy viewer: a device in 3D (or its photo with pinned parts), its parts grouped by job, and the part card.
 import { deviceById, PIN_NAMES } from '../content/devices.ts';
 import { PARTS } from '../content/parts.ts';
+import { contactCases, isContactDevice } from '../content/contactless.ts';
 import { ROLE_ORDER, ROLES } from '../content/roles.ts';
 import type { Device, Level, Role } from '../content/types.ts';
 import { href } from '../router.ts';
@@ -88,7 +89,9 @@ export function viewer(root: HTMLElement, deviceId: string, partId: string | nul
     // Only for parts both phones have (the Galaxy has no Taptic Engine of its own in this model).
     const both = phone && deviceById(other)!.parts.includes(id);
     const cycle = d!.id === 'laser' && !inside && (id === 'ls-toner' || id === 'ls-fuser') ? `<a class="btn btn--sm" href="laser-cycle.html">See drum and fuser cycle</a>` : '';
-    const extra = open + cycle + (both ? `<a class="btn btn--sm" href="${href({ view: 'device', device: other, part: id, photo })}">See it in the ${esc(deviceById(other)!.name)}</a>` : '');
+    const application = contactCases.find(c => c.device === d!.id)?.id ?? 'door';
+    const lab = isContactDevice(d!.id) ? `<a class="btn btn--sm" href="${href({ view: 'lab', lab: 'contactless', application })}">Try a reader interaction</a>` : '';
+    const extra = open + cycle + lab + (both ? `<a class="btn btn--sm" href="${href({ view: 'device', device: other, part: id, photo })}">See it in the ${esc(deviceById(other)!.name)}</a>` : '');
     const k = lv.layers.findIndex((l) => l.includes(id)), n = lv.layers.length;
     const approx = PARTS[id]!.size?.text === 'approximate' ? '; its place is approximate' : '';
     const order = k < 0 ? '' : `<div><dt>Order</dt><dd>${ordinal(k + 1)} of ${n} to come off in the 3D model${approx}</dd></div>`;
